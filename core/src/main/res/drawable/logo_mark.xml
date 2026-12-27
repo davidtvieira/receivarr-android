@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo's eye, as big on the visible part of an adaptive icon (72 of 108) as on its own tile. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="1.2857" android:scaleY="1.2857" android:translateX="12.857" android:translateY="12.857">
+        <path android:pathData="M32,19c-9,0 -15.4,3.7 -18.1,8q-0.45,0.75 0,1.5c2.8,5.7 9.2,11.2 18.1,11.2s15.3,-5.5 18.1,-11.2q0.45,-0.75 0,-1.5c-2.7,-4.3 -9.1,-8 -18.1,-8Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="14" android:startY="19" android:endX="50" android:endY="50" android:startColor="@color/logo_ink_light" android:endColor="@color/logo_ink_dark" />
+            </aapt:attr>
+        </path>
+        <path android:fillColor="#FF292C33" android:pathData="M26,28.8a6,6 0,1 0,12,0a6,6 0,1 0,-12,0Z" />
+        <path android:pathData="M31.7,26.6a2.1,2.1 0,1 0,4.2,0a2.1,2.1 0,1 0,-4.2,0Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="14" android:startY="19" android:endX="50" android:endY="50" android:startColor="@color/logo_ink_light" android:endColor="@color/logo_ink_dark" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M25.75,45.75h12.5a1.75,1.75 0,0 1,0 3.5h-12.5a1.75,1.75 0,0 1,0 -3.5Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="14" android:startY="19" android:endX="50" android:endY="50" android:startColor="@color/logo_ink_light" android:endColor="@color/logo_ink_dark" />
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

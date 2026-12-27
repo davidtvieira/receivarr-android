@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The debug build's banner: the blue one with an orange bug badge in the top-right corner. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/banner_base" />
+    <item android:gravity="top|end" android:width="150px" android:height="150px" android:top="16px" android:right="16px">
+        <shape android:shape="oval"><solid android:color="#FFF97316" /></shape>
+    </item>
+    <item android:gravity="top|end" android:width="93px" android:height="93px" android:top="44px" android:right="44px" android:drawable="@drawable/debug_bug" />
+</layer-list>

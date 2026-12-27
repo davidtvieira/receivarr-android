@@ -1,0 +1,236 @@
+# Receivarr for Android: guide for contributors and coding agents
+
+This file explains how this repository is built, why it is built that way, and how to change it. It is written for language models and for people who are new to the code. Read this one first, then the file of the part you are changing:
+
+| You are changing | Also read |
+|---|---|
+| Data, sign-in, playback, sync, recordings logic, shared buttons, Tailscale, the companion client | [`core/AGENTS.md`](core/AGENTS.md) |
+| Anything drawn on the TV, or the remote | [`tv/AGENTS.md`](tv/AGENTS.md) |
+| Anything drawn on phones and tablets, gestures, background sound | [`mobile/AGENTS.md`](mobile/AGENTS.md) |
+
+`README.md`, `tv/README.md` and `mobile/README.md` are for the people who use the apps. These `AGENTS.md` files are for whoever changes them.
+
+## Every change updates its documentation
+
+**A change is not finished until everything that describes it is true again.** In the same change, update:
+
+- [ ] The `AGENTS.md` of each part you touched: architecture, features, defaults, file names, commands
+- [ ] `README.md`, and `tv/README.md` or `mobile/README.md`, when a user would notice the change
+- [ ] Texts in **English and Portuguese** (`values/strings.xml` and `values-pt/strings.xml`)
+- [ ] Tests: a new one for new behaviour, a corrected one for changed behaviour
+- [ ] The **other app**: TV and phone have the same features (see [One product, three apps](#one-product-three-apps))
+- [ ] The web app and the companion, when the change touches something they share (see [The other repositories](#the-other-repositories))
+
+If this file and the code disagree, the code is right: fix the file. Don't describe plans here, only what exists.
+
+## What Receivarr is
+
+Receivarr is an IPTV **player**. It provides no channels. The viewer connects it to a source they already have, and the app shows what is on, plays it, goes back in time and records.
+
+It can be used in three ways, and almost every feature depends on which one is active:
+
+| Mode | Source | What it adds |
+|---|---|---|
+| **Simple** | One Xtream Codes login or M3U link, straight from a provider | Nothing else is needed. No accounts and no recordings |
+| **Dispatcharr** | The viewer's own [Dispatcharr](https://github.com/Dispatcharr/Dispatcharr) server | Per-person logins and permissions, account page, recordings |
+| **Dispatcharr + companion** | The same, plus the optional [companion](https://github.com/davidtvieira/receivarr-companion) | Settings that follow the viewer, recordings per person, programme pictures |
+
+**The app must work fully without the companion.** It only ever adds extras.
+
+### Words used in the code
+
+| Word | Meaning |
+|---|---|
+| **Channel** | A live TV channel from the source |
+| **Programme** | One entry in the guide: title, start, end, categories, picture |
+| **Airing** | A programme together with its channel |
+| **Guide / EPG / XMLTV** | The schedule. XMLTV is its file format |
+| **Xtream Codes (XC)** | The provider protocol: `player_api.php`, `xmltv.php`, `/live/…`, `/timeshift/…`. Dispatcharr speaks it too |
+| **XC password** | The password for that protocol. The only one that signs a viewer in |
+| **Normal password** | The same user's password for Dispatcharr's own website and API |
+| **Catch-up / timeshift / replay** | Watching something already broadcast, from the provider's archive |
+| **Local rewind** | Going back in live TV from what the device kept in memory |
+| **Stream / slot / connection** | One open connection to the source. Accounts have a maximum |
+| **DVR access** | What Dispatcharr lets a user do with recordings: `none`, `view` or `manage` |
+| **Hero** | The large card at the top of Home |
+
+## Architecture
+
+```mermaid
+flowchart TB
+    tv["tv<br/>TV screens, remote"] --> core
+    mobile["mobile<br/>phone and tablet screens, gestures"] --> core
+    tv --> companion["companion<br/>client for the companion server"]
+    mobile --> companion
+    companion --> core["core<br/>everything behind the screens"]
+    core --> tailnet[":tailscale:tailnet<br/>Go library: Tailscale inside the app"]
+```
+
+| Folder | Module | What is in it |
+|---|---|---|
+| `core` | `:core` | Data, network, sign-in, playback, view models, shared buttons and motion |
+| `companion` | `:companion` | The only code that knows the companion server's API. Core sees it through interfaces |
+| `tv` | `:tv` | The TV app. Compose, driven by a remote |
+| `mobile` | `:mobile` | The phone and tablet app. Compose with Material 3, driven by touch |
+| `tailscale/go`, `tailscale/tailnet` | `:tailscale:tailnet` | Tailscale in Go, built with gomobile into a library core links to |
+| `core/src/testSupport` | | The fake server and test helpers, compiled into every module's tests |
+| `design`, `docs` | | Logo sources and README pictures |
+
+### Why it is split this way
+
+- **One brain, two faces.** Rules such as "how many streams may be open" or "what happens when a password is refused" are written once, in `core`. The two apps only draw and take input. If you are about to write the same rule in `tv` and `mobile`, it belongs in `core`.
+- **Two apps instead of one adaptive app.** A remote and a finger need different screens, focus rules and sizes. Sharing the logic and not the layout keeps both simple.
+- **The companion client is its own module** so that nothing in `core` can come to depend on it. `NoCompanionTest` builds the app without it.
+- **No dependency injection library.** `CoreContainer` creates each object once, in plain sight. It is easy to read, fast to start and easy to replace in tests.
+
+### How a screen gets its data
+
+```mermaid
+flowchart LR
+    screen[Screen in tv or mobile] -->|collects a StateFlow| vm[ViewModel in core/screen]
+    vm --> repo[Repository or manager in core]
+    repo --> net[core/net] --> server[(Dispatcharr, provider or companion)]
+    screen -->|calls a function| vm
+```
+
+State goes down as `StateFlow`, actions go up as function calls. A screen holds no business rules.
+
+## Principles
+
+These decide most design questions. Keep to them, and ask before going against one.
+
+1. **Programmes first.** Home and Explore show *what is on*, not a list of channel numbers.
+2. **Streams are scarce.** An account may allow a single one. Check for a free slot before opening a stream, count running recordings, keep one connection where one is enough, and close it as soon as it isn't needed.
+3. **Never surprise the viewer's account.** Dispatcharr allows 3 logins a minute per address, and a refused password must not be tried again automatically.
+4. **With Dispatcharr, contact only the viewer's own servers.** The app doesn't ask providers, guide sites or picture sites for anything. In Simple mode there is no server to ask, so the provider and the guide's sites are used.
+5. **Open at once.** Show the saved copy first and refresh behind it. An empty or failed answer never replaces good data.
+6. **Private by default.** Passwords and Tailscale keys are sealed with the Android Keystore. Logins and addresses are never logged and are blanked in crash reports.
+7. **Say what happened, briefly.** Messages are short, make sense alone and don't mention earlier tries.
+8. **Look the same everywhere.** One button family, one motion curve, one palette. Never pure white or pure black. Nothing is drawn behind or around a channel logo.
+
+## One product, three apps
+
+The TV app, the phone app and the [web app](https://github.com/davidtvieira/receivarr-web) are the same product. They have the same pages, the same settings in the same groups, and the same words. A difference is right only when the device calls for it:
+
+| Only on | Why |
+|---|---|
+| TV: live preview on Home, automatic frame rate, Animations switch | A big screen, a real display mode to match, slow boxes |
+| TV and phone: Tailscale built in, updates inside the app | A browser can't do either |
+| Phone: gestures, sound with the screen locked, muting only the app | Touch, and a device used for other things |
+| Web: deinterlacing, casting, keyboard shortcuts, up to 9 Multiview screens | Browser and server abilities |
+
+When you add a feature to one, add it to the others or say in the pull request why not.
+
+## Features
+
+What the apps do today, and where to find it. Screens are in `tv` and `mobile`, the rules in `core`.
+
+| Feature | What it does | Where the rules are, in `core/src/main/java/tv/receivarr/app/core/` |
+|---|---|---|
+| **Setup** | Optional Tailscale, then server and login on one form. Nothing is saved until the login is accepted | `screen/SetupViewModel.kt` |
+| **Home** | Hero, On now, Coming up, ranked by favourites | `screen/HomeViewModel.kt` |
+| **Live preview** (TV) | The focused programme plays silently in the hero | `player/PlaybackManager.kt` (`preview`) |
+| **Explore** | A row for each guide category, for the next 3 hours | `screen/ExploreViewModel.kt` |
+| **TV guide** | A timeline from 12 h back to 24 h ahead | `screen/GuideViewModel.kt` |
+| **Search** | Channels, on now, coming up and earlier. Accents are ignored | `screen/SearchViewModel.kt`, `util/Search.kt` |
+| **Favourites** | Channels, and categories in order of preference | `data/UserRepository.kt`, `data/Categories.kt` |
+| **Player** | Live, retries, audio and subtitles, picture size, stream details | `player/PlaybackManager.kt` |
+| **Rewind** | Catch-up where there is an archive, local rewind elsewhere, shown the same way | `player/LocalRewind.kt`, `player/PlaybackManager.kt` |
+| **Watch from the start, or from a time** | Replays a past or current programme | `player/PlaybackManager.kt` (`replay`) |
+| **Multiview** | Picture-in-picture, side by side, stacked, grid | `player/Multiview.kt` |
+| **Recordings** | Now, scheduled, from a time, every episode, with storage in use | `data/RecordingsRepository.kt` |
+| **Clash warnings** | Before a recording starts with no free stream | `data/RecordingConflicts.kt` |
+| **Parental lock** | A PIN, and channels that need it | `data/Parental.kt` |
+| **Account** | Name, role, subscriptions, streams, access, Dispatcharr's IP | `net/DispatcharrAccountApi.kt`, `data/SessionManager.kt` |
+| **Synced settings** | With the companion only | `data/SyncedSettings.kt`, `data/UserRepository.kt` |
+| **Programme pictures** | From the companion or Dispatcharr, else the channel logo | `thumbnail/KeptPictures.kt` |
+| **Tailscale built in** | Reach a home server from anywhere | `tailnet/Tailnet.kt`, `tailscale/go` |
+| **Updates** | Tells the viewer about a new release, downloads it, opens the installer | `data/Updates.kt` |
+| **Crash report** | Kept on the device, copied by the viewer if they want | `data/CrashReports.kt` |
+| **Look** | Dark, light or the device's theme, five accents, English and Portuguese | `ui/Palette.kt`, `data/DeviceSettings.kt` |
+
+## Building
+
+You need **JDK 21**, the **Android SDK and NDK**, and **Go 1.27.4 or newer**.
+
+```sh
+sh tailscale/go/build.sh                             # first, and after changes in tailscale/go
+./gradlew :tv:assembleDebug :mobile:assembleDebug
+./gradlew testDebugUnitTest                          # all tests, on the JVM, no device
+./gradlew lintDebug
+./gradlew assembleRelease                            # shrunk by R8, ARM only
+```
+
+- `tailscale/go/build.sh` writes `tailscale/tailnet/tailnet.aar`, which is not in git. **Without it nothing compiles.** Set `TAILNET_ABIS=android/arm64` to build faster for one device.
+- Versions of libraries are in `gradle/libs.versions.toml`. What both apps share (SDK levels, signing, build types, version numbers) is in the root `build.gradle.kts`.
+- The version code is 2000 plus the number of commits. The version name comes from `RECEIVARR_VERSION`.
+
+### Three builds that install side by side
+
+| Build | Made by | Package ends in | Logo |
+|---|---|---|---|
+| **Release** | A build with the release key | nothing: `com.receivarr.tv`, `com.receivarr.app` | Normal |
+| **Receivarr Dev** | A release build without the key, or with `RECEIVARR_DEV=true` | `.dev` | Blue |
+| **Debug** | `assembleDebug` | `.debug` | Blue with a bug |
+
+The key is read from `RECEIVARR_KEYSTORE`, `RECEIVARR_KEYSTORE_PASSWORD`, `RECEIVARR_KEY_ALIAS` and `RECEIVARR_KEY_PASSWORD`. Never put a key or password in the repository.
+
+### Checks that stop the build
+
+They run before every build, and they exist to keep the apps looking like one product. Fix the code, not the check.
+
+| Check | App | Rule |
+|---|---|---|
+| `checkButtons` | Both | Buttons and chips come from `core/.../ui/Buttons.kt`, never from Material |
+| `checkTypeScale` | TV | Text sizes come from `Theme.type`, never `fontSize` or `.sp` |
+| `checkMotion` | TV | Animations use `motion()` from `core/.../ui/Motion.kt` |
+
+## Tests
+
+Tests run the **real app** on the JVM with Robolectric, against a fake server. There are few mocks: a test signs in, presses keys or taps, and looks at the result.
+
+- `core/src/testSupport/java/tv/receivarr/app/support/` has `AppTest` (starts and stops the app, `signIn()`, `waitFor {}`, `await {}`), `FakeServer` (Dispatcharr **and** the companion in one, with fields to change its answers and a list of the requests it got) and `Samples`.
+- Each test class gets a JVM of its own (`forkEvery = 1`), because the settings store allows one instance per process.
+- Write a test for each fixed bug. Prefer checking what the viewer sees, or which requests were made.
+- On a busy machine a test can time out. Run it alone before you conclude that it is broken.
+
+```sh
+./gradlew :core:testDebugUnitTest --tests '*SessionTest*'    # one class
+```
+
+## Branches and releases
+
+`dev` collects finished work. `main` is what people have installed.
+
+1. Start a branch from `dev`: `git switch -c short-name origin/dev`.
+2. Make the change with its tests, texts and documentation.
+3. Open a pull request against **`dev`**. `ci.yml` runs the tests, lint and a release build.
+
+| Workflow | When | What it does |
+|---|---|---|
+| `.github/workflows/ci.yml` | Pull requests | Tests, lint, builds |
+| `.github/workflows/dev.yml` | Code pushed to `dev` | Replaces the **Receivarr Dev** pre-release |
+| `.github/workflows/release.yml` | Code pushed to `main` | Tests, then publishes the next version. **Every installed app offers it to its viewer** |
+
+Changes to only `.md` files or `docs/` publish nothing.
+
+> The Dev pre-release has a git **tag** called `dev`, the same name as the branch. Write `origin/dev` to start a branch, and `git push origin refs/heads/dev` to push, or Git may take the tag.
+
+## The other repositories
+
+| Repository | What it is | What must stay the same |
+|---|---|---|
+| [receivarr-web](https://github.com/davidtvieira/receivarr-web) | The browser app and its server | Features, words, settings, error messages |
+| [receivarr-companion](https://github.com/davidtvieira/receivarr-companion) | The optional server | Its routes (`companion/`), and the names of the synced settings (`SyncedSettings.kt`) |
+| [project-receivarr](https://github.com/davidtvieira/project-receivarr) | The overview page | Its feature list |
+
+The supported Dispatcharr series (`0.35.x`) is written in `core/build.gradle.kts` here, in `package.json` in the other two, and in every README. Change them together.
+
+## Before you open a pull request
+
+- [ ] It works on **both** apps, or the pull request says why it is only on one
+- [ ] It works in Simple mode, with Dispatcharr, and with the companion switched off
+- [ ] English and Portuguese texts are there
+- [ ] No login, address or key is logged, saved in the clear or committed
+- [ ] `./gradlew testDebugUnitTest lintDebug` passes
+- [ ] The `AGENTS.md` and `README.md` files are up to date

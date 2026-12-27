@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The debug build's ic_launcher: the blue one with an orange bug badge in the top-right corner. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/logo_icon" />
+    <item android:gravity="top|end" android:width="170px" android:height="170px" android:top="16px" android:right="16px">
+        <shape android:shape="oval"><solid android:color="#FFF97316" /></shape>
+    </item>
+    <item android:gravity="top|end" android:width="105px" android:height="105px" android:top="48px" android:right="48px" android:drawable="@drawable/debug_bug" />
+</layer-list>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive, so the launcher's own shape is the logo's tile. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/logo_tile" />
+    <foreground android:drawable="@drawable/logo_mark" />
+    <monochrome android:drawable="@drawable/ic_launcher_mono" />
+</adaptive-icon>

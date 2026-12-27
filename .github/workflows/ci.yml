@@ -1,0 +1,45 @@
+name: CI
+# Pull requests only (work on dev is built and tested on your own machine); pushes to main are tested by release.yml.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency: # a newer push to the pull request replaces the run
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the build number is the commit count
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools # the default list asks for "tools", which no longer exists
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tailscale/go/go.mod
+          cache-dependency-path: tailscale/go/go.sum
+      - name: Tailscale library # the phone app compiles against it
+        run: |
+          yes | sdkmanager "ndk;30.0.16248370" > /dev/null
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/30.0.16248370"
+          sh tailscale/go/build.sh
+      - run: ./gradlew testDebugUnitTest lintDebug assembleRelease
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-report
+          path: |
+            */build/reports/tests
+            */build/intermediates/lint_intermediate_text_report

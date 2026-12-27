@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The debug build's ic_launcher: the blue one with an orange bug badge. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/logo_tile" />
+    <foreground android:drawable="@drawable/ic_launcher_debug" />
+    <monochrome android:drawable="@drawable/ic_launcher_mono" />
+</adaptive-icon>

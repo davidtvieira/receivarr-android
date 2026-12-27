@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The banner; dev builds bring their own banner_base, with the logo in blue. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/banner_base" />

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_title">Iniciar sessão</string>
+    <string name="clear">Limpar</string>
+    <string name="channel_number">Canal %1$d</string>
+    <plurals name="welcome_channels">
+        <item quantity="one">%1$d canal pronto a assistir</item>
+        <item quantity="many">%1$d canais prontos a assistir</item>
+        <item quantity="other">%1$d canais prontos a assistir</item>
+    </plurals>
+    <string name="nav_more">Mais</string>
+</resources>

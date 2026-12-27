@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d2026"/><stop offset="1" stop-color="#121417"/></linearGradient>
+  <radialGradient id="glow" cx="0.22" cy="0.5" r="0.5"><stop offset="0" stop-color="#3ba882" stop-opacity=".22"/><stop offset="1" stop-color="#3ba882" stop-opacity="0"/></radialGradient></defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <rect width="640" height="360" fill="url(#glow)"/>
+  <svg x="80" y="120" width="120" height="120" viewBox="0 0 64 64"><defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#30343c"/><stop offset="1" stop-color="#22252b"/></linearGradient>
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="14" y1="19" x2="50" y2="50"><stop offset="0" stop-color="#5fc4a0"/><stop offset="1" stop-color="#349474"/></linearGradient>
+  </defs>
+  <path d="M20 4h24a16 16 0 0 1 16 16v24a16 16 0 0 1-16 16H20A16 16 0 0 1 4 44V20A16 16 0 0 1 20 4Z" fill="url(#tile)"/>
+  <path d="M20 4h24a16 16 0 0 1 16 16v24a16 16 0 0 1-16 16H20A16 16 0 0 1 4 44V20A16 16 0 0 1 20 4Z" fill="none" stroke="#fafafa" stroke-opacity=".08"/>
+  <path d="M32 19c-9 0-15.4 3.7-18.1 8q-.45.75 0 1.5c2.8 5.7 9.2 11.2 18.1 11.2s15.3-5.5 18.1-11.2q.45-.75 0-1.5c-2.7-4.3-9.1-8-18.1-8Z" fill="url(#ink)"/>
+  <circle cx="32" cy="28.8" r="6" fill="#292c33"/>
+  <circle cx="33.8" cy="26.6" r="2.1" fill="url(#ink)"/>
+  <rect x="24" y="45.75" width="16" height="3.5" rx="1.75" fill="url(#ink)"/>
+</svg>
+  <text x="220" y="202" font-family="Poppins" font-weight="600" font-size="64" fill="#f4f4f5">Receivarr</text>
+</svg>

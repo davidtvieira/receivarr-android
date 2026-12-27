@@ -1,0 +1,10 @@
+build/
+.gradle/
+.kotlin/
+local.properties
+*.apk
+# Built by tailscale/go/build.sh.
+tailscale/tailnet/*.aar
+tailscale/tailnet/*-sources.jar
+.idea/
+*.iml

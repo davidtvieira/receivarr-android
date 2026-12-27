@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The same logo in blue, on Dev and debug builds (added to both apps by the root build file). -->
+    <color name="logo_ink_light">#FF659CF7</color>
+    <color name="logo_ink_dark">#FF3574DA</color>
+</resources>
