@@ -49,7 +49,7 @@ import tv.receivarr.core.R as CoreR
 @Composable
 internal fun TailscaleInfo() {
     val s by Tailnet.state.collectAsStateWithLifecycle()
-    Setting(stringResource(CoreR.string.tailscale_switch), if (s.on) tailscaleStatus(s) else stringResource(CoreR.string.off)) {}
+    Setting(stringResource(CoreR.string.tailscale_switch), if (s.on || !s.available) tailscaleStatus(s) else stringResource(CoreR.string.off)) {}
 }
 
 @Composable
@@ -68,8 +68,8 @@ internal fun TailscaleSetting() {
     val s by Tailnet.state.collectAsStateWithLifecycle()
     var code by remember { mutableStateOf(false) }
     Column {
-        Setting(stringResource(CoreR.string.tailscale_switch), stringResource(CoreR.string.tailscale_desc)) {
-            TvSwitch(s.on, { Tailnet.set(it) })
+        Setting(stringResource(CoreR.string.tailscale_switch), stringResource(if (s.available) CoreR.string.tailscale_desc else CoreR.string.tailscale_unavailable)) {
+            TvSwitch(s.on, { Tailnet.set(it) }, enabled = s.available)
         }
         if (!s.on) return@Column
         val status = tailscaleStatus(s)

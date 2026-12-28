@@ -1,6 +1,8 @@
 package tv.receivarr.app.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.performImeAction
@@ -49,5 +51,19 @@ class SetupFocusTest : FocusTest() {
     @Test fun `Tailscale is offered before there is a server`() {
         setup()
         assert(compose.onAllNodes(androidx.compose.ui.test.hasText("Tailscale VPN")).fetchSemanticsNodes().isNotEmpty())
+        compose.onNode(androidx.compose.ui.test.isToggleable()).assertIsEnabled()
+    }
+
+    @Test fun `where Tailscale can't run its switch can't be used`() {
+        org.robolectric.shadows.ShadowBuild.setSupportedAbis(arrayOf("x86_64", "arm64-v8a"))
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        context.applicationInfo.nativeLibraryDir = "/data/app/x/lib/arm64"
+        tv.receivarr.app.core.tailnet.Tailnet.init(context)
+        setup()
+        assert(compose.onAllNodes(androidx.compose.ui.test.hasText("Not available in this version of the app")).fetchSemanticsNodes().isNotEmpty())
+        compose.onNode(androidx.compose.ui.test.isToggleable()).assertIsNotEnabled()
+        // And the remote goes on without it.
+        press(androidx.compose.ui.input.key.Key.DirectionCenter)
+        assert(compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty())
     }
 }

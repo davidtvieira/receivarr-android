@@ -417,7 +417,7 @@
     <string name="tailscale_connecting">A ligar…</string>
     <string name="tailscale_needs_login">Inicie sessão na sua conta Tailscale para ligar</string>
     <string name="tailscale_needs_approval">A aguardar aprovação na consola de administração do Tailscale</string>
-    <string name="tailscale_unavailable">Indisponível neste dispositivo</string>
+    <string name="tailscale_unavailable">Indisponível nesta versão da app</string>
     <string name="tailscale_sign_in">Iniciar sessão</string>
     <string name="tailscale_sign_out">Terminar sessão</string>
     <string name="connection_title">Ligação</string>

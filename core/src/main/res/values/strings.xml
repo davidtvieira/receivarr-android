@@ -421,7 +421,7 @@
     <string name="tailscale_connecting">Connecting…</string>
     <string name="tailscale_needs_login">Sign in to your Tailscale account to connect</string>
     <string name="tailscale_needs_approval">Waiting for approval in the Tailscale admin console</string>
-    <string name="tailscale_unavailable">Not available on this device</string>
+    <string name="tailscale_unavailable">Not available in this version of the app</string>
     <string name="tailscale_sign_in">Sign in</string>
     <string name="tailscale_sign_out">Sign out</string>
     <string name="connection_title">Connection</string>

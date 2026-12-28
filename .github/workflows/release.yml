@@ -1,4 +1,4 @@
-# Every push to main: test, build both signed APKs (TV and phone), tag the commit and publish them as a GitHub
+# Every push to main: test, build the signed APKs (TV and phone), tag the commit and publish them as a GitHub
 # release, which the app's own update check reads. Beta versions count up from the last release: v0.1.0-beta, v0.1.1-beta.
 # Needs four repository secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
 name: Release
@@ -56,11 +56,8 @@ jobs:
           LAST=$(git tag -l 'v0.1.*' | sed 's/^v0\.1\.//; s/-beta$//' | sort -n | tail -1)
           export RECEIVARR_VERSION="0.1.$(( ${LAST:--1} + 1 ))-beta"
           echo "VERSION=$RECEIVARR_VERSION" >> "$GITHUB_ENV"
-          ./gradlew testDebugUnitTest lintDebug assembleRelease
-          for app in tv mobile; do
-            cp "$app/build/outputs/apk/release/$app-release.apk" "receivarr-$app-$RECEIVARR_VERSION.apk"
-          done
-          sha256sum receivarr-*.apk > SHA256SUMS
+          ./gradlew testDebugUnitTest lintDebug
+          sh .github/build-apks.sh receivarr "-$RECEIVARR_VERSION"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

@@ -17,14 +17,21 @@ import tv.receivarr.app.core.net.LocalProxy
 import tailnet.Tailnet as Native
 
 /** What Settings shows. [state] is Tailscale's own name for it (Off, Starting, NeedsLogin, Running…). */
-data class TailnetState(val on: Boolean = false, val state: String = "Off", val loginUrl: String = "", val tailnet: String = "")
+data class TailnetState(val on: Boolean = false, val state: String = "Off", val loginUrl: String = "", val tailnet: String = "") {
+    /** False where this copy of the app has no Tailscale that runs: the switch can't be used. */
+    val available get() = state != Tailnet.UNAVAILABLE
+}
+
+/** Whether the libraries in [libraryDir] ("…/lib/arm64") are ARM ones on a device whose own processor is x86. */
+internal fun isTranslated(deviceAbi: String, libraryDir: String) =
+    deviceAbi.startsWith("x86") && libraryDir.substringAfterLast('/').startsWith("arm")
 
 /**
  * The app's own place on the viewer's tailnet (no VPN, no Tailscale app): when on, requests to home
  * and Tailscale addresses go through a proxy inside the app.
  */
 object Tailnet {
-    /** [TailnetState.state] when the app was built without Tailscale for this processor. */
+    /** [TailnetState.state] when this copy of the app has no Tailscale that runs on this processor. */
     const val UNAVAILABLE = "Unavailable"
 
     private val state_ = MutableStateFlow(TailnetState())
@@ -42,6 +49,10 @@ object Tailnet {
         get() = prefs.getBoolean("signed_in", false)
         set(value) = prefs.edit().putBoolean("signed_in", value).apply()
 
+    /** An ARM copy on an x86 device (an emulator) goes through a translator, where Go can take the app down. */
+    private val translated: Boolean
+        get() = isTranslated(Build.SUPPORTED_ABIS.firstOrNull().orEmpty(), app.applicationInfo.nativeLibraryDir.orEmpty())
+
     /** Starts in a row that ended with the app itself (a crash in the Go code can't be caught). */
     private var unfinished: Int
         get() = prefs.getInt("unfinished", 0)
@@ -49,6 +60,8 @@ object Tailnet {
 
     fun init(context: Context) {
         app = context.applicationContext
+        state_.value = if (translated) TailnetState(state = UNAVAILABLE) else TailnetState()
+        if (translated) return
         if (!prefs.getBoolean("on", false)) return
         // Turned off after taking the app down, or it would never open again. Once it has worked
         // here, a single one can also be the app being closed at that moment.
@@ -89,6 +102,7 @@ object Tailnet {
     private fun start(latch: CountDownLatch): Boolean {
         try {
             if (!on) return false
+            if (translated) throw UnsatisfiedLinkError("translated")
             unfinished++
             Native.setInterfaces(object : Interfaces {
                 override fun list() = interfaces()
@@ -100,8 +114,10 @@ object Tailnet {
         } catch (e: Exception) {
             state_.value = TailnetState(on, "Failed: ${e.message}")
         } catch (e: LinkageError) {
-            // This build has no Tailscale for the device's processor.
-            state_.value = TailnetState(on, UNAVAILABLE)
+            // This copy of the app has no Tailscale for the device's processor: the switch goes back and stays off.
+            on = false
+            Http.via = null
+            state_.value = TailnetState(state = UNAVAILABLE)
         }
         unfinished = 0
         latch.countDown()
@@ -110,6 +126,7 @@ object Tailnet {
 
     /** Runs [call] unless the Go code isn't there for this processor. */
     private fun ifThere(call: () -> Unit) {
+        if (translated) return
         try {
             call()
         } catch (_: LinkageError) {
@@ -149,7 +166,7 @@ object Tailnet {
     /** Forgets the Tailscale login on this phone and turns the setting off. */
     fun signOut() {
         thread {
-            runCatching { Native.logout() }
+            runCatching { ifThere { Native.logout() } }
             signedIn = false
             set(false)
             synchronized(this) {

@@ -66,8 +66,10 @@ subprojects {
                     // Shrunk and optimised by R8, with the libraries' baseline profiles compiled in at
                     // install (Compose is several times slower in a debug build).
                     isMinifyEnabled = true
-                    // Phones and TV boxes are ARM; the x86 copies of Tailscale only serve emulators (debug has them).
-                    ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+                    // Phones and TV boxes are ARM, so the normal APK has both of its kinds. With
+                    // -Preceivarr.abi=x86_64 (or another) it is for that processor only: see .github/build-apks.sh.
+                    ndk.abiFilters += providers.gradleProperty("receivarr.abi").orNull?.let { listOf(it) }
+                        ?: listOf("arm64-v8a", "armeabi-v7a")
                     isShrinkResources = true
                     proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
                     // Without the release key (a build at home) it is signed with the debug key.
