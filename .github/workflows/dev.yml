@@ -53,13 +53,14 @@ jobs:
         run: |
           LAST=$(git tag -l 'v0.1.*' | sed 's/^v0\.1\.//; s/-beta$//' | sort -n | tail -1)
           export RECEIVARR_VERSION="0.1.$(( ${LAST:--1} + 1 ))" # the next release; the build adds "-dev." and the number of commits
-          echo "VERSION=$RECEIVARR_VERSION-dev.$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
+          VERSION="$RECEIVARR_VERSION-dev.$(git rev-list --count HEAD)"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           export RECEIVARR_DEV=true
-          sh .github/build-apks.sh receivarr-dev
+          sh .github/build-apks.sh receivarr "-$VERSION"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete dev --yes --cleanup-tag || true # none yet, the first time
-          gh release create dev receivarr-dev-*.apk SHA256SUMS --target "$GITHUB_SHA" --prerelease \
-            --title "Receivarr Dev $VERSION" --notes "Built from dev at ${GITHUB_SHA::7}, for testing: it can break. It installs beside the published app and does not update itself."
+          gh release create dev receivarr-*.apk SHA256SUMS --target "$GITHUB_SHA" --prerelease \
+            --title "Receivarr $VERSION" --notes "Built from dev at ${GITHUB_SHA::7}, for testing: it can break. It installs beside the published app and does not update itself."

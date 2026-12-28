@@ -224,7 +224,7 @@ Tests run the **real app** on the JVM with Robolectric, against a fake server. T
 | Workflow | When | What it does |
 |---|---|---|
 | `.github/workflows/ci.yml` | Pull requests | A release build, and the tests and lint if they didn't pass on `dev` for the same commit |
-| `.github/workflows/dev.yml` | Code pushed to `dev` | Tests and lint, then replaces the **Receivarr Dev** pre-release, numbered by commits: `0.1.1-dev.4` is the fourth commit, on the way to 0.1.1 |
+| `.github/workflows/dev.yml` | Code pushed to `dev` | Tests and lint, then replaces the **Receivarr Dev** pre-release, numbered by commits: `0.1.1-dev.4` is the fourth commit, on the way to 0.1.1. The files have the number too: `receivarr-tv-0.1.1-dev.4.apk` |
 | `.github/workflows/release.yml` | Code pushed to `main` | Publishes the next version. It was tested in the pull request. **Every installed app offers it to its viewer** |
 
 Changes to only `.md` files or `docs/` publish nothing.
