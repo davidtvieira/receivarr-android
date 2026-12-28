@@ -3,9 +3,12 @@ package tv.receivarr.app.core.data
 import kotlin.coroutines.cancellation.CancellationException
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.util.Log
 import androidx.core.content.FileProvider
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -54,11 +57,15 @@ class Updates(
     private val toasts: Toasts,
     private val scope: CoroutineScope,
     val version: String,
-    /** This app's file among a release's: "[apkName]-1.2.0.apk". */
+    /** This app's file among a release's: "[apkName]-1.2.0.apk", or the smaller one for [abi] only. */
     private val apkName: String,
     /** "owner/name"; empty: no GitHub check. Never for debug or dev builds: a release would install beside them. */
     private val repo: String = if (BuildConfig.DEBUG || context.packageName.endsWith(".dev")) "" else BuildConfig.UPDATE_REPO,
     private val github: String = "https://api.github.com",
+    /** The device's own processor, as in "receivarr-arm64-v8a-tv-1.2.0.apk". */
+    private val abi: String = Build.SUPPORTED_ABIS.firstOrNull().orEmpty(),
+    /** The most an APK may take, in bytes: today's are under 50 MB. */
+    private val largest: Long = 300_000_000,
 ) {
     private val _available = MutableStateFlow<AppUpdate?>(null)
     val available: StateFlow<AppUpdate?> = _available.asStateFlow()
@@ -128,7 +135,9 @@ class Updates(
         if (repo.isEmpty()) return null
         val release = Http.getJson("$github/repos/$repo/releases/latest", client = Http.quick).obj() ?: return null
         val tag = release.str("tag_name")?.takeIf { isNewerVersion(it, version) } ?: return null
-        val apk = release["assets"].objects().firstNotNullOfOrNull { a -> a.str("browser_download_url")?.takeIf { url -> url.substringAfterLast('/').let { it.startsWith(apkName) && it.endsWith(".apk") } } }
+        val apks = release["assets"].objects().mapNotNull { it.str("browser_download_url") }.filter { it.endsWith(".apk") }
+        fun named(name: String) = apks.firstOrNull { it.substringAfterLast('/').startsWith("$name-") }
+        val apk = named(apkName.replaceFirst("-", "-$abi-")) ?: named(apkName)
         return apk?.let { AppUpdate(tag, it) }
     }
 
@@ -159,9 +168,26 @@ class Updates(
         val file = File(dir, "receivarr.apk")
         Http.client.newCall(Request.Builder().url(url).build()).await().use { res ->
             check(res.isSuccessful) { "HTTP ${res.code}" }
-            file.outputStream().use { out -> res.body.byteStream().copyTo(out) }
+            try {
+                file.outputStream().use { out -> res.body.byteStream().copyUpTo(largest, out) }
+            } catch (e: Exception) {
+                file.delete()
+                throw e
+            }
         }
         return file
+    }
+
+    private fun InputStream.copyUpTo(most: Long, out: OutputStream) {
+        val buffer = ByteArray(64 * 1024)
+        var size = 0L
+        while (true) {
+            val n = read(buffer)
+            if (n < 0) return
+            size += n
+            check(size <= most) { "over $most bytes" }
+            out.write(buffer, 0, n)
+        }
     }
 
     private companion object {

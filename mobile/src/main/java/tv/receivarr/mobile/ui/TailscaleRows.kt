@@ -29,7 +29,7 @@ import tv.receivarr.core.R
 @Composable
 fun TailscaleInfo() {
     val s by Tailnet.state.collectAsStateWithLifecycle()
-    SettingRow(stringResource(R.string.tailscale_switch), if (s.on) tailscaleStatus(s) else stringResource(R.string.off))
+    SettingRow(stringResource(R.string.tailscale_switch), if (s.on || !s.available) tailscaleStatus(s) else stringResource(R.string.off))
 }
 
 @Composable
@@ -50,7 +50,8 @@ private fun tailscaleStatus(s: TailnetState): String = when (s.state) {
 fun TailscaleRows() {
     val s by Tailnet.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    SwitchRow(stringResource(R.string.tailscale_switch), stringResource(R.string.tailscale_desc), s.on, { Tailnet.set(it) })
+    val about = if (s.available) R.string.tailscale_desc else R.string.tailscale_unavailable
+    SwitchRow(stringResource(R.string.tailscale_switch), stringResource(about), s.on, { Tailnet.set(it) }, enabled = s.available)
     if (!s.on) return
     val status = tailscaleStatus(s)
     // Set into the switch's own row, with no line between: the status and its button belong to it.

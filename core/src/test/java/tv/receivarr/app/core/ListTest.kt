@@ -11,6 +11,15 @@ import tv.receivarr.app.core.screen.listOf
 /** Simple mode: what the fields add, and how a playlist is read. */
 class ListTest {
 
+    @Test fun `a channel keeps its id when the list changes order, also when two addresses clash`() {
+        // These two come to the same short number.
+        val urls = listOf("http://x/20356", "http://x/20879", "http://x/1")
+        fun ids(order: List<String>) = parseM3u("#EXTM3U\n" + order.joinToString("\n") { "#EXTINF:-1,A\n$it" }).entries.associate { it.url to it.id }
+        val ids = ids(urls)
+        assertEquals(3, ids.values.distinct().size)
+        assertEquals(ids, ids(urls.reversed()))
+    }
+
     @Test fun `a playlist gives its channels, groups, numbers and guide`() {
         val list = parseM3u(
             """

@@ -1,0 +1,24 @@
+# What every job that builds the apps needs, after the checkout: Java, the Android SDK, Gradle, Go and the Tailscale library.
+name: Set up
+description: Java, Android SDK, Gradle, Go and the Tailscale library
+runs:
+  using: composite
+  steps:
+  - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+    with:
+      distribution: temurin
+      java-version: 21
+  - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+    with:
+      packages: platform-tools # the default list asks for "tools", which no longer exists
+  - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+  - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+    with:
+      go-version-file: tailscale/go/go.mod
+      cache-dependency-path: tailscale/go/go.sum
+  - name: Tailscale library # the phone app compiles against it
+    shell: bash -e {0} # as in a workflow: with plain "bash", yes fails once sdkmanager stops reading
+    run: |
+      yes | sdkmanager "ndk;30.0.16248370" > /dev/null
+      export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/30.0.16248370"
+      sh tailscale/go/build.sh

@@ -166,6 +166,7 @@
     <string name="rec_status_stopped">Parada</string>
     <string name="rec_status_interrupted">Interrompida</string>
     <string name="rec_status_failed">Falhou</string>
+    <string name="rec_status_unknown">Desconhecida</string>
     <string name="record">Gravar</string>
     <string name="record_from_now">Gravar a partir de agora</string>
     <string name="record_every">Todos os episódios</string>
@@ -255,6 +256,7 @@
     <string name="pin_new">Novo PIN</string>
     <string name="pin_repeat">Repita o novo PIN</string>
     <string name="pin_wrong">PIN errado</string>
+    <string name="pin_wait">Tente de novo dentro de %1$d s</string>
     <string name="pin_mismatch">Os PIN não coincidem</string>
     <string name="pin_locked_channel">%1$s está bloqueado</string>
     <string name="pin_removed">PIN removido</string>
@@ -417,7 +419,7 @@
     <string name="tailscale_connecting">A ligar…</string>
     <string name="tailscale_needs_login">Inicie sessão na sua conta Tailscale para ligar</string>
     <string name="tailscale_needs_approval">A aguardar aprovação na consola de administração do Tailscale</string>
-    <string name="tailscale_unavailable">Indisponível neste dispositivo</string>
+    <string name="tailscale_unavailable">Indisponível nesta versão da app</string>
     <string name="tailscale_sign_in">Iniciar sessão</string>
     <string name="tailscale_sign_out">Terminar sessão</string>
     <string name="connection_title">Ligação</string>

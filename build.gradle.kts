@@ -21,6 +21,8 @@ subprojects {
         // The Dev app: every release build made without the key, and those of dev.yml, which are signed with it.
         val dev = keystore == null || providers.environmentVariable("RECEIVARR_DEV").orNull == "true"
 
+        val commits = git("rev-list", "--count", "HEAD").getOrElse("").toIntOrNull() ?: 0
+
         extensions.configure<ApplicationExtension> {
             // No lint pass inside release builds: this lint version crashes on valid Kotlin (its own
             // analysis bug), failing builds that compile fine. Lint can still be run on its own.
@@ -30,8 +32,8 @@ subprojects {
             defaultConfig {
                 minSdk = 26
                 targetSdk = 36
-                // Counted from 2000: above every build made before the history was started again at 0.1.0.
-                versionCode = 2000 + (git("rev-list", "--count", "HEAD").getOrElse("").toIntOrNull() ?: 0)
+                // Counted from 2100: above every build made before the history was shortened, or Android refuses to update.
+                versionCode = 2100 + commits
                 // A release build takes its version from the tag (see .github/workflows/release.yml).
                 versionName = providers.environmentVariable("RECEIVARR_VERSION").getOrElse("0.1.0-beta")
                 // About shows the commit and its time, so any two builds can be told apart.
@@ -66,8 +68,10 @@ subprojects {
                     // Shrunk and optimised by R8, with the libraries' baseline profiles compiled in at
                     // install (Compose is several times slower in a debug build).
                     isMinifyEnabled = true
-                    // Phones and TV boxes are ARM; the x86 copies of Tailscale only serve emulators (debug has them).
-                    ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+                    // Phones and TV boxes are ARM, so the normal APK has both of its kinds. With
+                    // -Preceivarr.abi=x86_64 (or another) it is for that processor only: see .github/build-apks.sh.
+                    ndk.abiFilters += providers.gradleProperty("receivarr.abi").orNull?.let { listOf(it) }
+                        ?: listOf("arm64-v8a", "armeabi-v7a")
                     isShrinkResources = true
                     proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
                     // Without the release key (a build at home) it is signed with the debug key.
@@ -76,7 +80,7 @@ subprojects {
                     // beside the published one.
                     if (dev) {
                         applicationIdSuffix = ".dev"
-                        versionNameSuffix = "-dev"
+                        versionNameSuffix = "-dev.$commits" // 0.1.1-dev.4, as on its GitHub page
                     }
                 }
             }

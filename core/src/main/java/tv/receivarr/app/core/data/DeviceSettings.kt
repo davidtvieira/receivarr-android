@@ -85,6 +85,7 @@ class DeviceSettings(private val context: Context) {
         val livePreview = booleanPreferencesKey("live_preview")
         val stretchPictures = booleanPreferencesKey("stretch_pictures")
         val pinHash = stringPreferencesKey("parental_pin")
+        val pinTries = stringPreferencesKey("parental_tries")
         val locked = stringPreferencesKey("locked_channels")
         val syncedOf = stringPreferencesKey("synced_of")
     }
@@ -212,6 +213,14 @@ class DeviceSettings(private val context: Context) {
     suspend fun savePinHash(hash: String?) = context.store.edit { p ->
         if (hash == null) p.remove(Keys.pinHash) else p[Keys.pinHash] = hash
     }
+
+    /** Wrong PINs in a row, and when the last one was. */
+    val pinTries: Flow<Pair<Int, Long>> = context.store.data.map { p ->
+        val parts = p[Keys.pinTries]?.split(',').orEmpty()
+        (parts.getOrNull(0)?.toIntOrNull() ?: 0) to (parts.getOrNull(1)?.toLongOrNull() ?: 0L)
+    }
+
+    suspend fun savePinTries(count: Int, at: Long) = context.store.edit { it[Keys.pinTries] = "$count,$at" }
 
     /** Whether squeezed programme pictures are stretched back to widescreen. */
     val stretchPictures: Flow<Boolean> = context.store.data.map { it[Keys.stretchPictures] ?: true }

@@ -1,10 +1,13 @@
 package tv.receivarr.app.core
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tv.receivarr.app.core.data.Parental
 import tv.receivarr.app.support.AppTest
 
 /** The PIN and the channels it locks. */
@@ -31,6 +34,29 @@ class ParentalTest : AppTest() {
         assertEquals("asked once", 2, played)
         app.parental.relock()
         assertTrue(app.parental.needsPin(channel("1")))
+    }
+
+    @Test fun `wrong PINs in a row make the next one wait, longer each time, also after opening the app again`() {
+        lock("1")
+        var time = 1_000_000_000L
+        fun parental() = Parental(app.settings, app.scope) { time }.also { p -> waitFor { p.hasPin } }
+        val first = parental()
+        first.ask { }
+        repeat(4) { assertFalse(first.submit("0000")) }
+        assertEquals(0, first.waitSeconds())
+        assertFalse(first.submit("0000"))
+        assertEquals(30, first.waitSeconds())
+        assertFalse("right, but too soon", first.submit("1234"))
+        waitFor { runBlocking { app.settings.pinTries.first() }.first == 5 }
+        val second = parental()
+        waitFor { second.waitSeconds() == 30 }
+        time += 30_000
+        second.ask { }
+        assertFalse(second.submit("0000"))
+        assertEquals(60, second.waitSeconds())
+        time += 60_000
+        assertTrue(second.submit("1234"))
+        assertEquals(0, second.waitSeconds())
     }
 
     @Test fun `an open channel never asks`() {

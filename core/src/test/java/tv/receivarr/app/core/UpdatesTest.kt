@@ -18,8 +18,8 @@ import tv.receivarr.app.support.AppTest
 class UpdatesTest : AppTest() {
     private val context get() = ApplicationProvider.getApplicationContext<android.app.Application>()
 
-    private fun updates(version: String = "1.0.0", repo: String = "me/receivarr") =
-        Updates(context, app.session, app.toasts, app.scope, version, "receivarr-tv", repo, server.url)
+    private fun updates(version: String = "1.0.0", repo: String = "me/receivarr", abi: String = "arm64-v8a") =
+        Updates(context, app.session, app.toasts, app.scope, version, "receivarr-tv", repo, server.url, abi)
 
     private fun release(tag: String) {
         server.release = """{"tag_name":"$tag","assets":[{"browser_download_url":"${server.url}/sums.txt"},{"browser_download_url":"${server.url}/download/receivarr-mobile-1.apk"},
@@ -39,6 +39,18 @@ class UpdatesTest : AppTest() {
         await { u.check() }
         assertEquals("v1.1.0", u.available.value?.id)
         assertEquals("${server.url}/download/receivarr-tv-1.apk", u.available.value?.apk)
+    }
+
+    @Test fun `the APK for the device's processor is taken, else the normal one`() {
+        val names = listOf("receivarr-arm64-v8a-mobile-1.apk", "receivarr-arm64-v8a-tv-1.apk", "receivarr-tv-1.apk", "receivarr-x86_64-tv-1.apk")
+        server.release = """{"tag_name":"v1.1.0","assets":[${names.joinToString { """{"browser_download_url":"${server.url}/download/$it"}""" }}]}"""
+        for ((abi, name) in listOf("arm64-v8a" to names[1], "x86_64" to names[3], "armeabi-v7a" to names[2], "" to names[2])) {
+            val u = updates(abi = abi)
+            await { u.check() }
+            assertEquals("${server.url}/download/$name", u.available.value?.apk)
+        }
+        // What 0.1.0-beta looks for: the first name that starts like this has to be the normal APK.
+        assertEquals("receivarr-tv-1.apk", names.first { it.startsWith("receivarr-tv") })
     }
 
     @Test fun `the same release, or no repository, offers nothing`() {
@@ -88,5 +100,14 @@ class UpdatesTest : AppTest() {
         await { u.check() }
         u.install()
         waitFor { app.toasts.current.value?.text?.id == R.string.update_failed }
+    }
+
+    @Test fun `a file far too large for an app is given up on`() {
+        release("v1.1.0")
+        val u = Updates(context, app.session, app.toasts, app.scope, "1.0.0", "receivarr-tv", "me/receivarr", server.url, "arm64-v8a", largest = 2)
+        await { u.check() }
+        u.install()
+        waitFor { app.toasts.current.value?.text?.id == R.string.update_failed }
+        assertFalse(java.io.File(context.cacheDir, "updates/receivarr.apk").exists())
     }
 }
