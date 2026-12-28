@@ -17,6 +17,7 @@ runs:
       go-version-file: tailscale/go/go.mod
       cache-dependency-path: tailscale/go/go.sum
   - name: Tailscale library # the phone app compiles against it
+    shell: bash
     run: |
       yes | sdkmanager "ndk;30.0.16248370" > /dev/null
       export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/30.0.16248370"
