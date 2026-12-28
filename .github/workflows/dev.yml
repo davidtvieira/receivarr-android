@@ -1,4 +1,4 @@
-# Every push of code to dev: run the tests, and then build Receivarr Dev for TV and phone, and put them in the "dev" pre-release, in place of
+# Every push of code to dev (tested in its pull request, see ci.yml): build Receivarr Dev for TV and phone, and put them in the "dev" pre-release, in place of
 # the last ones. They install beside the published app, whose update check never sees a pre-release.
 # Signed with the release key (the secrets of release.yml), so each one installs over the last.
 name: Dev
@@ -16,19 +16,8 @@ concurrency: # a newer push replaces the run
   cancel-in-progress: true
 
 jobs:
-  tests: # a pull request to main looks for this name: see ci.yml
-    if: github.ref == 'refs/heads/dev'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          fetch-depth: 0
-      - uses: ./.github/actions/setup
-      - run: ./gradlew testDebugUnitTest lintDebug
-
   apk:
-    needs: tests
+    if: github.ref == 'refs/heads/dev'
     permissions:
       contents: write # the pre-release
     runs-on: ubuntu-latest
