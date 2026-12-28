@@ -219,12 +219,15 @@ Tests run the **real app** on the JVM with Robolectric, against a fake server. T
 
 1. Start a branch from `dev`: `git switch -c short-name origin/dev`.
 2. Make the change with its tests, texts and documentation.
-3. Open a pull request against **`dev`**. `ci.yml` runs the tests, lint and a release build.
+3. Push the branch and open a pull request against **`dev`**.
+4. A pull request from `dev` to `main` makes a release.
+
+**Never commit, merge or push to `dev` or `main` yourself, also not on your own machine.** Your local `dev` is only a copy of GitHub's: update it with `git pull` and leave it alone. Every change, however small, goes in through a pull request.
 
 | Workflow | When | What it does |
 |---|---|---|
-| `.github/workflows/ci.yml` | Pull requests | A release build, and the tests and lint if they didn't pass on `dev` for the same commit |
-| `.github/workflows/dev.yml` | Code pushed to `dev` | Tests and lint, then replaces the **Receivarr Dev** pre-release, numbered by commits: `0.1.1-dev.4` is the fourth commit, on the way to 0.1.1. The files have the number too: `receivarr-tv-0.1.1-dev.4.apk` |
+| `.github/workflows/ci.yml` | Pull requests | To `dev`: the tests and lint. To `main`: a release build too |
+| `.github/workflows/dev.yml` | Code pushed to `dev` | Replaces the **Receivarr Dev** pre-release, numbered by commits: `0.1.1-dev.4` is the fourth commit, on the way to 0.1.1. The files have the number too: `receivarr-tv-0.1.1-dev.4.apk` |
 | `.github/workflows/release.yml` | Code pushed to `main` | Publishes the next version. It was tested in the pull request. **Every installed app offers it to its viewer** |
 
 Changes to only `.md` files or `docs/` publish nothing.
@@ -236,9 +239,10 @@ Changes to only `.md` files or `docs/` publish nothing.
 | Where | What runs |
 |---|---|
 | Your own branch, on your machine | Only the tests of what you changed: `./gradlew :core:testDebugUnitTest --tests '*SessionTest*'` |
-| A push to `dev`, on GitHub | All unit tests and lint, then the Dev build |
-| The pull request to `main`, on GitHub | Everything: a release build, and the tests of `dev` unless they passed on that same commit |
-| After the merge to `main` | No tests. It publishes |
+| The pull request to `dev` | All unit tests and lint |
+| After the merge to `dev` | The Dev build, without tests |
+| The pull request to `main` | All unit tests, lint and a release build |
+| After the merge to `main` | The release, without tests |
 
 ### Commit messages
 
