@@ -130,9 +130,14 @@ class DispatcharrRecordingsApi(private val dispatcharr: DispatcharrSession) : Re
         val end = time(r.str("end_time"))
         val now = System.currentTimeMillis()
         var status = cp?.str("status").orEmpty()
-        if (status.isEmpty()) status = if (end <= now) "completed" else if (start <= now) "recording" else "scheduled"
+        if (status.isEmpty()) status = when {
+            start == 0L || end == 0L -> "unknown" // dates that can't be read say nothing
+            end <= now -> "completed"
+            start <= now -> "recording"
+            else -> "scheduled"
+        }
         // Still "recording" long after its end: it died.
-        if (status == "recording" && end + 30 * MINUTE_MS < now) status = "interrupted"
+        if (status == "recording" && end > 0 && end + 30 * MINUTE_MS < now) status = "interrupted"
         val from = time(cp?.str("started_at"))
         val to = time(cp?.str("stopped_at") ?: cp?.str("ended_at"))
         val actual = from > 0 && to > from

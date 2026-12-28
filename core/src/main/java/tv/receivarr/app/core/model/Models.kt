@@ -119,7 +119,7 @@ data class Profile(
 )
 
 enum class RecordingStatus {
-    SCHEDULED, RECORDING, COMPLETED, STOPPED, INTERRUPTED, FAILED;
+    SCHEDULED, RECORDING, COMPLETED, STOPPED, INTERRUPTED, FAILED, UNKNOWN;
 
     companion object {
         fun from(s: String?) = entries.firstOrNull { it.name.equals(s, ignoreCase = true) } ?: FAILED

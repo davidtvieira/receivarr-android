@@ -140,7 +140,7 @@ What the apps do today, and where to find it. Screens are in `tv` and `mobile`, 
 | **Multiview** | Picture-in-picture, side by side, stacked, grid | `player/Multiview.kt` |
 | **Recordings** | Now, scheduled, from a time, every episode, with storage in use | `data/RecordingsRepository.kt` |
 | **Clash warnings** | Before a recording starts with no free stream | `data/RecordingConflicts.kt` |
-| **Parental lock** | A PIN, and channels that need it | `data/Parental.kt` |
+| **Parental lock** | A PIN, and channels that need it. After 5 wrong PINs each try waits longer | `data/Parental.kt` |
 | **Account** | Name, role, subscriptions, streams, access, Dispatcharr's IP | `net/DispatcharrAccountApi.kt`, `data/SessionManager.kt` |
 | **Synced settings** | With the companion only | `data/SyncedSettings.kt`, `data/UserRepository.kt` |
 | **Programme pictures** | From the companion or Dispatcharr, else the channel logo | `thumbnail/KeptPictures.kt` |
@@ -207,6 +207,7 @@ Tests run the **real app** on the JVM with Robolectric, against a fake server. T
 - Each test class gets a JVM of its own (`forkEvery = 1`), because the settings store allows one instance per process.
 - Write a test for each fixed bug. Prefer checking what the viewer sees, or which requests were made.
 - On a busy machine a test can time out. Run it alone before you conclude that it is broken.
+- While you work, run only the tests of what you changed. See [which tests run where](#which-tests-run-where).
 
 ```sh
 ./gradlew :core:testDebugUnitTest --tests '*SessionTest*'    # one class
@@ -222,13 +223,45 @@ Tests run the **real app** on the JVM with Robolectric, against a fake server. T
 
 | Workflow | When | What it does |
 |---|---|---|
-| `.github/workflows/ci.yml` | Pull requests | Tests, lint, builds |
-| `.github/workflows/dev.yml` | Code pushed to `dev` | Replaces the **Receivarr Dev** pre-release |
-| `.github/workflows/release.yml` | Code pushed to `main` | Tests, then publishes the next version. **Every installed app offers it to its viewer** |
+| `.github/workflows/ci.yml` | Pull requests | A release build, and the tests and lint if they didn't pass on `dev` for the same commit |
+| `.github/workflows/dev.yml` | Code pushed to `dev` | Tests and lint, then replaces the **Receivarr Dev** pre-release, numbered by commits: `0.1.1-dev.4` is the fourth commit, on the way to 0.1.1 |
+| `.github/workflows/release.yml` | Code pushed to `main` | Publishes the next version. It was tested in the pull request. **Every installed app offers it to its viewer** |
 
 Changes to only `.md` files or `docs/` publish nothing.
 
 > The Dev pre-release has a git **tag** called `dev`, the same name as the branch. Write `origin/dev` to start a branch, and `git push origin refs/heads/dev` to push, or Git may take the tag.
+
+### Which tests run where
+
+| Where | What runs |
+|---|---|
+| Your own branch, on your machine | Only the tests of what you changed: `./gradlew :core:testDebugUnitTest --tests '*SessionTest*'` |
+| A push to `dev`, on GitHub | All unit tests and lint, then the Dev build |
+| The pull request to `main`, on GitHub | Everything: a release build, and the tests of `dev` unless they passed on that same commit |
+| After the merge to `main` | No tests. It publishes |
+
+### Commit messages
+
+Every commit, merges too, is written as `type: short description of what is done there`.
+
+| Type | For |
+|---|---|
+| `feat` | Something new for the viewer |
+| `fix` | A bug or a security problem |
+| `refactor` | The same behaviour, better code |
+| `perf` | The same behaviour, faster |
+| `docs` | Only documentation |
+| `test` | Only tests |
+| `ci` | Workflows and publishing |
+| `chore` | Anything else: dependencies, merges |
+
+```
+feat: add support for other processors
+fix: bug on opening webpage on firefox
+refactor: tailscale module
+```
+
+Lowercase, short and plain. One kind of change per commit.
 
 ## The other repositories
 
@@ -246,5 +279,5 @@ The supported Dispatcharr series (`0.35.x`) is written in `core/build.gradle.kts
 - [ ] It works in Simple mode, with Dispatcharr, and with the companion switched off
 - [ ] English and Portuguese texts are there
 - [ ] No login, address or key is logged, saved in the clear or committed
-- [ ] `./gradlew testDebugUnitTest lintDebug` passes
+- [ ] The tests of what you changed pass. GitHub runs the rest
 - [ ] The `AGENTS.md` and `README.md` files are up to date

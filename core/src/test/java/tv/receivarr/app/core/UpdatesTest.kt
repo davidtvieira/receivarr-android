@@ -101,4 +101,13 @@ class UpdatesTest : AppTest() {
         u.install()
         waitFor { app.toasts.current.value?.text?.id == R.string.update_failed }
     }
+
+    @Test fun `a file far too large for an app is given up on`() {
+        release("v1.1.0")
+        val u = Updates(context, app.session, app.toasts, app.scope, "1.0.0", "receivarr-tv", "me/receivarr", server.url, "arm64-v8a", largest = 2)
+        await { u.check() }
+        u.install()
+        waitFor { app.toasts.current.value?.text?.id == R.string.update_failed }
+        assertFalse(java.io.File(context.cacheDir, "updates/receivarr.apk").exists())
+    }
 }

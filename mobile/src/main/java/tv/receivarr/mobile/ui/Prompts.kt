@@ -77,10 +77,14 @@ fun Prompts(container: CoreContainer, watching: Boolean, onStopWatching: () -> U
     val pin by container.parental.request.collectAsStateWithLifecycle()
     pin?.let { request ->
         val wrong = stringResource(CoreR.string.pin_wrong)
+        val later = stringResource(CoreR.string.pin_wait)
         PinDialog(
             title = stringResource(CoreR.string.pin_enter),
             subtitle = request.channel?.let { stringResource(CoreR.string.pin_locked_channel, it.name) },
-            onPin = { if (container.parental.submit(it)) null else wrong },
+            onPin = {
+                val wait = container.parental.waitSeconds() // before this try
+                if (container.parental.submit(it)) null else if (wait > 0) later.format(wait) else wrong
+            },
             onDismiss = {
                 container.parental.cancel()
                 if (watching && container.playback.state.value.channel == null) onStopWatching()
