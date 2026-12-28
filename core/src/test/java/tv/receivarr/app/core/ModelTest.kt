@@ -84,6 +84,7 @@ class ModelTest {
 
     @Test fun `unknown recording states read as failed`() {
         assertEquals(RecordingStatus.RECORDING, RecordingStatus.from("recording"))
+        assertEquals(RecordingStatus.UNKNOWN, RecordingStatus.from("unknown"))
         assertEquals(RecordingStatus.FAILED, RecordingStatus.from("exploded"))
         assertEquals(RecordingStatus.FAILED, RecordingStatus.from(null))
     }

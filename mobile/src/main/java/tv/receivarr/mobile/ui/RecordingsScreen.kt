@@ -125,7 +125,7 @@ private fun RecordingCard(
     val from = r.actualFrom ?: r.start
     val to = r.actualTo ?: r.end
     val meta = when (r.status) {
-        RecordingStatus.RECORDING -> ""
+        RecordingStatus.RECORDING, RecordingStatus.UNKNOWN -> ""
         RecordingStatus.SCHEDULED -> "${dayLabel(r.start, locale)} · ${timeRange(r.start, r.end)}"
         else -> listOfNotNull(dayLabel(from, locale), timeRange(from, to), durationLabel(to - from), r.bytes.takeIf { it > 0 }?.let(::sizeLabel)).joinToString(" · ")
     }
@@ -139,6 +139,7 @@ private fun RecordingCard(
         RecordingStatus.STOPPED -> Triple(CoreR.string.rec_status_stopped, c.tint, c.textDim)
         RecordingStatus.INTERRUPTED -> Triple(CoreR.string.rec_status_interrupted, c.warning.copy(alpha = 0.2f), c.warning)
         RecordingStatus.FAILED -> Triple(CoreR.string.rec_status_failed, c.danger.copy(alpha = 0.2f), c.danger)
+        RecordingStatus.UNKNOWN -> Triple(CoreR.string.rec_status_unknown, c.tint, c.textDim)
     }
     Item(channel, r.title, listOfNotNull(by, meta.takeIf { it.isNotEmpty() }).joinToString(" · "), { Pill(stringResource(label), ground, ink) }, actions = {
         when (r.status) {
