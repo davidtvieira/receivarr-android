@@ -177,6 +177,7 @@
     <string name="rec_status_stopped">Stopped</string>
     <string name="rec_status_interrupted">Interrupted</string>
     <string name="rec_status_failed">Failed</string>
+    <string name="rec_status_unknown">Unknown</string>
     <string name="record">Record</string>
     <string name="record_from_now">Record from now</string>
     <string name="record_every">Every episode</string>
@@ -266,6 +267,7 @@
     <string name="pin_new">New PIN</string>
     <string name="pin_repeat">Repeat the new PIN</string>
     <string name="pin_wrong">Wrong PIN</string>
+    <string name="pin_wait">Try again in %1$d s</string>
     <string name="pin_mismatch">The PINs don\'t match</string>
     <string name="pin_locked_channel">%1$s is locked</string>
     <string name="pin_removed">PIN removed</string>

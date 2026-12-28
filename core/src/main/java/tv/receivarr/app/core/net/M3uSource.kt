@@ -25,10 +25,27 @@ data class M3uList(val entries: List<M3uEntry>, val guide: String?)
 private val ATTRIBUTE = Regex("([\\w-]+)=\"([^\"]*)\"")
 private val COMMA_OUTSIDE_QUOTES = Regex(",(?=[^\"]*$)")
 
+/** A number from the first [bytes] of the SHA-1 of [text], without its first 4 bits. */
+private fun number(text: String, bytes: Int): Long =
+    MessageDigest.getInstance("SHA-1").digest(text.toByteArray()).take(bytes)
+        .fold(0L) { n, b -> n * 256 + (b.toInt() and 0xff) } and ((1L shl (bytes * 8 - 4)) - 1)
+
+/** Two addresses that come to the same short number get a longer one, both, whichever is first. */
+private fun withIds(entries: List<M3uEntry>): List<M3uEntry> {
+    val shared = entries.map { it.url }.distinct().groupingBy { number(it, 4) }.eachCount().filterValues { it > 1 }.keys
+    val taken = HashSet<Long>()
+    return entries.map { e ->
+        var id = number(e.url, 4)
+        if (id in shared) id = number(e.url, 7)
+        var again = 2
+        while (!taken.add(id)) id = number("${e.url}\n${again++}", 7) // the same address twice
+        e.copy(id = id.toString())
+    }
+}
+
 /** Reads M3U text. A channel's id comes from its stream address, so it survives the list changing order. */
 fun parseM3u(text: String): M3uList {
     val entries = ArrayList<M3uEntry>()
-    val taken = HashSet<Long>()
     var guide: String? = null
     var attrs: Map<String, String>? = null
     var title = ""
@@ -48,12 +65,9 @@ fun parseM3u(text: String): M3uList {
             }
             line.startsWith("#EXTGRP:") -> group = line.substring(8).trim()
             !line.startsWith("#") -> attrs?.let { a ->
-                var id = MessageDigest.getInstance("SHA-1").digest(line.toByteArray()).take(4)
-                    .fold(0L) { n, b -> n * 256 + (b.toInt() and 0xff) } and 0x0fffffff
-                while (!taken.add(id)) id++
                 val order = entries.size + 1
                 entries += M3uEntry(
-                    id = id.toString(),
+                    id = "", // once all are known
                     url = line,
                     name = a["tvg-name"]?.ifEmpty { null } ?: title.ifEmpty { "Channel $order" },
                     num = a["tvg-chno"]?.toDoubleOrNull()?.toInt() ?: a["channel-number"]?.toDoubleOrNull()?.toInt() ?: order,
@@ -65,7 +79,7 @@ fun parseM3u(text: String): M3uList {
             }
         }
     }
-    return M3uList(entries, guide)
+    return M3uList(withIds(entries), guide)
 }
 
 private fun attributes(line: String) = ATTRIBUTE.findAll(line).associate { it.groupValues[1].lowercase() to it.groupValues[2] }

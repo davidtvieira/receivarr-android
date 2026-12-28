@@ -108,10 +108,14 @@ internal fun PinPrompt(onNothingPlaying: () -> Unit) {
     val request by container.parental.request.collectAsState()
     request?.let { r ->
         val wrong = stringResource(CoreR.string.pin_wrong)
+        val later = stringResource(CoreR.string.pin_wait)
         PinDialog(
             title = stringResource(CoreR.string.pin_enter),
             subtitle = r.channel?.let { stringResource(CoreR.string.pin_locked_channel, it.name) },
-            onPin = { if (container.parental.submit(it)) null else wrong },
+            onPin = {
+                val wait = container.parental.waitSeconds() // before this try
+                if (container.parental.submit(it)) null else if (wait > 0) later.format(wait) else wrong
+            },
             onDismiss = {
                 container.parental.cancel()
                 if (container.playback.state.value.channel == null) onNothingPlaying()

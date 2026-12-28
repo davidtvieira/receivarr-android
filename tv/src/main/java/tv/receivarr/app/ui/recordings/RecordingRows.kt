@@ -55,7 +55,7 @@ internal fun RecordingRow(r: Recording, channel: Channel?, now: Long, actions: @
     val to = r.actualTo ?: r.end
     // Under the title: when (the live one shows it on its progress line instead).
     val meta = when (r.status) {
-        RecordingStatus.RECORDING -> ""
+        RecordingStatus.RECORDING, RecordingStatus.UNKNOWN -> ""
         RecordingStatus.SCHEDULED -> "${dayLabel(r.start, locale)} · ${timeRange(r.start, r.end)}"
         else -> listOfNotNull(
             dayLabel(from, locale), timeRange(from, to), durationLabel(to - from), r.bytes.takeIf { it > 0 }?.let(::sizeLabel),
@@ -71,6 +71,7 @@ internal fun RecordingRow(r: Recording, channel: Channel?, now: Long, actions: @
         RecordingStatus.STOPPED -> Triple(CoreR.string.rec_status_stopped, c.tint, c.textDim)
         RecordingStatus.INTERRUPTED -> Triple(CoreR.string.rec_status_interrupted, c.warning.copy(alpha = 0.2f), c.warning)
         RecordingStatus.FAILED -> Triple(CoreR.string.rec_status_failed, c.danger.copy(alpha = 0.2f), c.danger)
+        RecordingStatus.UNKNOWN -> Triple(CoreR.string.rec_status_unknown, c.tint, c.textDim)
     }
     val live = r.status == RecordingStatus.RECORDING
     Item(

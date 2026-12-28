@@ -7,6 +7,8 @@ import android.os.Build
 import android.util.Log
 import androidx.core.content.FileProvider
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -62,6 +64,8 @@ class Updates(
     private val github: String = "https://api.github.com",
     /** The device's own processor, as in "receivarr-arm64-v8a-tv-1.2.0.apk". */
     private val abi: String = Build.SUPPORTED_ABIS.firstOrNull().orEmpty(),
+    /** The most an APK may take, in bytes: today's are under 50 MB. */
+    private val largest: Long = 300_000_000,
 ) {
     private val _available = MutableStateFlow<AppUpdate?>(null)
     val available: StateFlow<AppUpdate?> = _available.asStateFlow()
@@ -164,9 +168,26 @@ class Updates(
         val file = File(dir, "receivarr.apk")
         Http.client.newCall(Request.Builder().url(url).build()).await().use { res ->
             check(res.isSuccessful) { "HTTP ${res.code}" }
-            file.outputStream().use { out -> res.body.byteStream().copyTo(out) }
+            try {
+                file.outputStream().use { out -> res.body.byteStream().copyUpTo(largest, out) }
+            } catch (e: Exception) {
+                file.delete()
+                throw e
+            }
         }
         return file
+    }
+
+    private fun InputStream.copyUpTo(most: Long, out: OutputStream) {
+        val buffer = ByteArray(64 * 1024)
+        var size = 0L
+        while (true) {
+            val n = read(buffer)
+            if (n < 0) return
+            size += n
+            check(size <= most) { "over $most bytes" }
+            out.write(buffer, 0, n)
+        }
     }
 
     private companion object {
