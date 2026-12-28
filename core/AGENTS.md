@@ -216,6 +216,7 @@ The bar, buttons and labels are the same. Going forward to the newest point retu
 - `tailnet/Tailnet.kt` starts, stops and reports its state.
 - `tailnet/Route.kt` and `net/Http.kt` decide what goes through it: home and tailnet addresses only. **When the viewer is signed in but not connected, those requests are blocked** rather than sent in the clear.
 - Keys are kept only encrypted (`tailnet/EncryptedState.kt`, `tailscale/go/private.go`), and the Go side logs nothing, because its log would include the login link.
+- An emulator can run the ARM APK through a translator, but Go can take the app down there. `Tailnet.kt` notices, and the switch is greyed out with "Not available in this version of the app". The `x86_64` APK and debug builds have Tailscale for emulators.
 - It is turned on only during setup. Settings just shows the state.
 
 After a change in `tailscale/go`, run `go test ./...` there, then `build.sh`, then the app's tests.
