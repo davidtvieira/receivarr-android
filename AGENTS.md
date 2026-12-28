@@ -145,7 +145,7 @@ What the apps do today, and where to find it. Screens are in `tv` and `mobile`, 
 | **Synced settings** | With the companion only | `data/SyncedSettings.kt`, `data/UserRepository.kt` |
 | **Programme pictures** | From the companion or Dispatcharr, else the channel logo | `thumbnail/KeptPictures.kt` |
 | **Tailscale built in** | Reach a home server from anywhere | `tailnet/Tailnet.kt`, `tailscale/go` |
-| **Updates** | Tells the viewer about a new release, downloads it, opens the installer | `data/Updates.kt` |
+| **Updates** | Tells the viewer about a new release, downloads the APK for the device's processor, opens the installer | `data/Updates.kt` |
 | **Crash report** | Kept on the device, copied by the viewer if they want | `data/CrashReports.kt` |
 | **Look** | Dark, light or the device's theme, five accents, English and Portuguese | `ui/Palette.kt`, `data/DeviceSettings.kt` |
 
@@ -158,12 +158,26 @@ sh tailscale/go/build.sh                             # first, and after changes 
 ./gradlew :tv:assembleDebug :mobile:assembleDebug
 ./gradlew testDebugUnitTest                          # all tests, on the JVM, no device
 ./gradlew lintDebug
-./gradlew assembleRelease                            # shrunk by R8, ARM only
+./gradlew assembleRelease                            # shrunk by R8, for ARM (64 and 32 bits)
+./gradlew assembleRelease -Preceivarr.abi=x86_64     # for one processor only
 ```
 
 - `tailscale/go/build.sh` writes `tailscale/tailnet/tailnet.aar`, which is not in git. **Without it nothing compiles.** Set `TAILNET_ABIS=android/arm64` to build faster for one device.
 - Versions of libraries are in `gradle/libs.versions.toml`. What both apps share (SDK levels, signing, build types, version numbers) is in the root `build.gradle.kts`.
 - The version code is 2000 plus the number of commits. The version name comes from `RECEIVARR_VERSION`.
+
+### An APK for each processor
+
+`.github/build-apks.sh` makes the files of a release and of Receivarr Dev, four for each app:
+
+| File | For |
+|---|---|
+| `receivarr-tv-<version>.apk` | The normal one: any TV (`arm64-v8a` and `armeabi-v7a`) |
+| `receivarr-arm64-v8a-tv-<version>.apk` | Newer devices |
+| `receivarr-armeabi-v7a-tv-<version>.apk` | Older devices and many TVs |
+| `receivarr-x86_64-tv-<version>.apk` | Emulators |
+
+The phone's say `mobile` instead of `tv`. `data/Updates.kt` takes the one for the device's own processor, else the normal one. **Don't rename them, and never start another file with `receivarr-tv` or `receivarr-mobile`**: 0.1.0-beta takes the first file that starts like that.
 
 ### Three builds that install side by side
 

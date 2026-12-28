@@ -87,6 +87,8 @@ Start with a plain list, add your own [Dispatcharr](https://github.com/Dispatcha
 
 Download the TV or the mobile APK from the [latest release](https://github.com/davidtvieira/receivarr-android/releases/latest) and open it on the device. The app tells you when there is a new version.
 
+`receivarr-tv` and `receivarr-mobile` work on any TV or phone. The files with a processor in the name are smaller and only for that one: `arm64-v8a` (newer devices), `armeabi-v7a` (older ones and many TVs) and `x86_64` (emulators). Updates pick the right one by themselves.
+
 ### Build it yourself
 
 You need JDK 21, the Android SDK and NDK, and Go 1.27.4 or newer for the built-in Tailscale:

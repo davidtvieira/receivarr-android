@@ -57,11 +57,8 @@ jobs:
           LAST=$(git tag -l 'v0.1.*' | sed 's/^v0\.1\.//; s/-beta$//' | sort -n | tail -1)
           export RECEIVARR_VERSION="0.1.$(( ${LAST:--1} + 1 ))" # the next release; the build adds "-dev"
           export RECEIVARR_DEV=true
-          ./gradlew testDebugUnitTest lintDebug assembleRelease
-          for app in tv mobile; do
-            cp "$app/build/outputs/apk/release/$app-release.apk" "receivarr-dev-$app.apk"
-          done
-          sha256sum receivarr-dev-*.apk > SHA256SUMS
+          ./gradlew testDebugUnitTest lintDebug
+          sh .github/build-apks.sh receivarr-dev
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

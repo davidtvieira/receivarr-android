@@ -1,6 +1,7 @@
 package tv.receivarr.mobile
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isRoot
@@ -209,6 +210,18 @@ class MobileScreenTest : AppTest() {
         await { app.session.saveServers(Servers(server.url, server.url)) }
         see("Sign in")
         assert(compose.onAllNodesWithText("Tailscale VPN").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test fun `where Tailscale can't run its switch can't be used`() {
+        org.robolectric.shadows.ShadowBuild.setSupportedAbis(arrayOf("x86_64", "arm64-v8a"))
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        context.applicationInfo.nativeLibraryDir = "/data/app/x/lib/arm64"
+        tv.receivarr.app.core.tailnet.Tailnet.init(context)
+        show()
+        app.session.start()
+        see("Set up Receivarr")
+        see("Not available in this version of the app")
+        compose.onNode(androidx.compose.ui.test.isToggleable()).assertIsNotEnabled()
     }
 
     @Test fun `settings only show the connection, which can be tested or removed`() {
