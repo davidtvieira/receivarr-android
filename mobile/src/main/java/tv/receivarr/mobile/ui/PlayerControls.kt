@@ -69,6 +69,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -139,6 +140,7 @@ internal fun BoxScope.PlayerControls(
         BackButton(onClose, tint = Paper)
         Text("${channel.num}", color = Paper.copy(alpha = 0.7f))
         Logo(channel, Modifier.size(56.dp, 32.dp), overVideo = true)
+        if (channel.archiveDays > 0) Icon(Icons.Outlined.History, pluralStringResource(CoreR.plurals.player_catchup_days, channel.archiveDays, channel.archiveDays), Modifier.size(18.dp), tint = Paper.copy(alpha = 0.7f))
         when (badge) {
             // Live already: a tap jumps to the newest picture downloaded.
             LiveBadge.LIVE -> Box(Modifier.clip(CircleShape).clickable { onTouch(); playback.skipToNewest() }) {
@@ -148,7 +150,6 @@ internal fun BoxScope.PlayerControls(
             LiveBadge.REPLAY -> Pill(stringResource(CoreR.string.pill_replay), Theme.colors.accent, Theme.colors.onAccent)
         }
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (channel.archiveDays > 0) Pill(pluralStringResource(CoreR.plurals.player_catchup_days, channel.archiveDays, channel.archiveDays), scrim, Paper)
             streamPills(info).forEach { Pill(it, scrim, Paper) }
         }
     }
@@ -170,7 +171,7 @@ internal fun BoxScope.PlayerControls(
             )
             if (canRewind) RoundButton(
                 Icons.Filled.Replay, "+${stepLabel(step)}", { playback.skip(step * 1_000L); onTouch() },
-                size = 56.dp, tint = Paper, background = scrim, inside = stepInside(step), mirrored = true, iconSize = 40.dp,
+                size = 56.dp, tint = Paper, background = scrim, enabled = badge != LiveBadge.LIVE, inside = stepInside(step), mirrored = true, iconSize = 40.dp,
             )
         }
         RoundButton(Icons.Filled.SkipNext, stringResource(CoreR.string.player_next_channel), { zap(1) }, tint = Paper, background = scrim)

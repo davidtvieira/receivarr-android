@@ -53,7 +53,7 @@
     <string name="passwords_same">Connection established</string>
     <string name="signin_servers">Servers: %1$s · change</string>
     <!-- Version gate -->
-    <string name="retry">Retry</string>
+    <string name="retry">Try again</string>
     <!-- Navigation -->
     <string name="nav_home">Home</string>
     <string name="nav_guide">TV Guide</string>
