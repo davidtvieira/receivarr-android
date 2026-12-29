@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -115,6 +116,7 @@ internal fun BoxScope.PlayerControls(
     val lag by playback.behind.collectAsStateWithLifecycle()
     val keeps by playback.keeps.collectAsStateWithLifecycle()
     val canRewind = rewind > 0 || keeps
+    val badge = liveBadge(!live, state.rewound, lag)
     val scrim = Ink.copy(alpha = 0.65f)
 
     // Several screens are several channels: nothing here is about one of them.
@@ -137,8 +139,11 @@ internal fun BoxScope.PlayerControls(
         BackButton(onClose, tint = Paper)
         Text("${channel.num}", color = Paper.copy(alpha = 0.7f))
         Logo(channel, Modifier.size(56.dp, 32.dp), overVideo = true)
-        when (liveBadge(!live, state.rewound, lag)) {
-            LiveBadge.LIVE -> Pill(stringResource(CoreR.string.pill_live), Theme.colors.danger, Paper)
+        when (badge) {
+            // Live already: a tap jumps to the newest picture downloaded.
+            LiveBadge.LIVE -> Box(Modifier.clip(CircleShape).clickable { onTouch(); playback.skipToNewest() }) {
+                Pill(stringResource(CoreR.string.pill_live), Theme.colors.danger, Paper)
+            }
             LiveBadge.REWOUND -> Pill(stringResource(CoreR.string.pill_rewound), Theme.colors.accent, Theme.colors.onAccent)
             LiveBadge.REPLAY -> Pill(stringResource(CoreR.string.pill_replay), Theme.colors.accent, Theme.colors.onAccent)
         }
@@ -188,10 +193,10 @@ internal fun BoxScope.PlayerControls(
             ProgressRow(programme, if (live) lag else System.currentTimeMillis() - position, past)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            // Back from a rewind, or (already live) jump to the newest picture downloaded.
+            // Behind live, the way back; at live the badge at the top says so, and nothing here does.
             // Slim, so it doesn't weigh on the picture; a finger still has the usual room around it.
             val slim = LocalButtonMetrics.current.copy(height = 28.dp, sidePadding = 12.dp, topPadding = 4.dp, gap = 6.dp, icon = 12.dp)
-            CompositionLocalProvider(LocalButtonMetrics provides slim) {
+            if (badge != LiveBadge.LIVE) CompositionLocalProvider(LocalButtonMetrics provides slim) {
                 DangerButton(stringResource(CoreR.string.go_live), { onTouch(); playback.skipToNewest() }, Icons.Filled.FiberManualRecord)
             }
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.End) {
@@ -307,7 +312,7 @@ private fun SeekRow(
                 // A past programme is not behind live: its end, or where the finger is.
                 past && archive -> hhmm(draft ?: end)
                 behind >= 1_000 -> behindLabel(behind)
-                else -> if (archive) hhmm(end) else stringResource(CoreR.string.pill_live)
+                else -> if (archive) hhmm(end) else ""
             },
         )
     }

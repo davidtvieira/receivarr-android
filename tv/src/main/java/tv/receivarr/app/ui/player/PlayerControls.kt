@@ -59,7 +59,8 @@ internal fun PlayerControls(
     modifier: Modifier,
     channel: Channel,
     programme: Programme?,
-    live: Boolean,
+    /** Behind live: the way back shows. At live only the badge above says so. */
+    behind: Boolean,
     paused: Boolean,
     canRewind: Boolean,
     stepSec: Int,
@@ -79,9 +80,8 @@ internal fun PlayerControls(
     val favourite = channel.id in userData.profile.favs
     Row(modifier.height(76.px), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            // Live: back from a rewind, or (already live) jump ahead to the newest
-            // picture already downloaded, after a pause or stalls.
-            if (!extra) PillButton(stringResource(CoreR.string.go_live), playback::skipToNewest, icon = Icons.Filled.FiberManualRecord, kind = ButtonKind.DANGER)
+            // Pressed, it goes away: the focus moves off it first.
+            if (behind && !extra) PillButton(stringResource(CoreR.string.go_live), { playButton.requestFocus(); playback.skipToNewest() }, icon = Icons.Filled.FiberManualRecord, kind = ButtonKind.DANGER)
         }
         Box(Modifier.padding(horizontal = 28.px)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.px)) {

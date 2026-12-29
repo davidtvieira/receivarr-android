@@ -1,6 +1,7 @@
 package tv.receivarr.app.ui.player
 
 import tv.receivarr.app.core.data.DEFAULT_STEP_S
+import tv.receivarr.app.core.player.LiveBadge
 import tv.receivarr.app.core.player.liveBadge
 import tv.receivarr.app.core.ui.minutesLabel
 import tv.receivarr.core.R as CoreR
@@ -136,7 +137,8 @@ fun PlayerOverlay(
                 )
             }
         }
-        ChannelLine(channel, liveBadge(state.replayFrom != null, state.rewound, lag), scrubAt, info, side)
+        val badge = liveBadge(state.replayFrom != null, state.rewound, lag)
+        ChannelLine(channel, badge, scrubAt, info, side)
         // Then the programme on now (one line), right above the bar.
         if (programme != null) {
             // Title, then how long is left in an accent pill (always the same colour).
@@ -171,7 +173,7 @@ fun PlayerOverlay(
                     else -> null
                 },
             ),
-            channel, programme, live = state.replayFrom == null, paused = state.paused,
+            channel, programme, behind = badge != LiveBadge.LIVE, paused = state.paused,
             canRewind = canRewind, stepSec = stepSec, playButton = playButton,
             onPictureSize = onPictureSize, onOpenTracks = onOpenTracks,
             layout = layout, onLayout = onLayout, onMenu = onMenu, extra = extra, onChannels = onChannels,

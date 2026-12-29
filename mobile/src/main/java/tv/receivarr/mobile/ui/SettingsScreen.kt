@@ -464,20 +464,18 @@ private fun About(container: CoreContainer) {
     val running by produceState<String?>(null) { value = container.session.source.version() }
     Section(CoreR.string.nav_about) {
         val checking by container.updates.checking.collectAsStateWithLifecycle()
-        SettingRow(stringResource(CoreR.string.settings_version, container.updates.version), stringResource(CoreR.string.settings_update_desc)) {
+        SettingRow(
+            stringResource(CoreR.string.settings_version, container.updates.version),
+            "${BuildConfig.VERSION_CODE} · ${BuildConfig.GIT_COMMIT} · " +
+                stringResource(CoreR.string.about_built, SimpleDateFormat("yyyy-MM-dd ", Locale.ROOT).format(Date(BuildConfig.BUILD_TIME)) + hhmm(BuildConfig.BUILD_TIME)) +
+                (if (BuildConfig.DEBUG) " · debug" else "") + "\n" + stringResource(CoreR.string.settings_update_desc),
+        ) {
             ActionButton(stringResource(CoreR.string.update_check), { container.updates.checkNow() }, Icons.Outlined.SystemUpdate, loading = checking)
         }
         HorizontalDivider()
         SettingRow(stringResource(CoreR.string.whats_new), stringResource(CoreR.string.whats_new_desc)) {
             ActionButton(stringResource(CoreR.string.whats_new_show), container.whatsNew::show, Icons.Outlined.NewReleases)
         }
-        HorizontalDivider()
-        SettingRow(
-            stringResource(R.string.app_name),
-            "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · ${BuildConfig.GIT_COMMIT} · " +
-                stringResource(CoreR.string.about_built, SimpleDateFormat("yyyy-MM-dd ", Locale.ROOT).format(Date(BuildConfig.BUILD_TIME)) + hhmm(BuildConfig.BUILD_TIME)) +
-                if (BuildConfig.DEBUG) " · debug" else "",
-        )
         CrashRow(container)
         // Simple mode has no Dispatcharr to speak of.
         if (container.session.servers?.simple != true) {

@@ -1,11 +1,9 @@
 package tv.receivarr.app.ui.player
 
-import tv.receivarr.core.R as CoreR
 import tv.receivarr.app.core.ui.rewindTrack
 import tv.receivarr.app.core.player.behindLabel
 import tv.receivarr.app.core.player.LocalRewind
 import tv.receivarr.app.core.model.Programme
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import tv.receivarr.app.core.ui.hhmm
 import androidx.compose.foundation.background
@@ -119,7 +117,7 @@ fun RewindBar(
                 // A past programme is not behind live: its end, or where the marker is.
                 past && archive -> hhmm(draft ?: end)
                 !atLive -> behindLabel(behind)
-                else -> if (archive) hhmm(end) else stringResource(CoreR.string.pill_live)
+                else -> if (archive) hhmm(end) else ""
             },
             style = Theme.type.body, color = if (!atLive) c.text else c.textDim,
             modifier = Modifier.width(END_LABEL.px), maxLines = 1,
