@@ -50,7 +50,7 @@ class PlaybackService : MediaSessionService() {
             .also(::addSession)
         playback.onPlayerReplaced = { card.follow(it) }
         val clock = flow { while (true) { emit(Unit); delay(LOOK_MS) } }
-        scope.launch { combine(playback.state, container.tv.data, container.multiview.state, playback.local, clock) { _ -> }.collect { look() } }
+        scope.launch { combine(playback.state, container.tv.data, container.multiview.state, playback.behind, clock) { _ -> }.collect { look() } }
     }
 
     /** Puts what is on now on the card. A programme that follows another changes it without touching the stream. */

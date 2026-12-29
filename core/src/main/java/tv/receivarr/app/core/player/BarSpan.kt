@@ -7,11 +7,13 @@ data class BarSpan(val start: Long, val end: Long, val low: Long, val programme:
 
 /**
  * With a guide: the programme, so live stands where it has got to. It can be moved back as far as there is something to
- * go back in: [windowMs] of catch-up, or without any the local rewind ([heldMs]). With no programme to measure by, the time up
- * to live, which is then at the far right: [liveWindowMs] of catch-up (how far back live can go), or the local rewind.
+ * go back in: [windowMs] of catch-up, or without any what local rewind holds by now ([keptMs]). With no programme to measure
+ * by, the time up to live, which is then at the far right: [liveWindowMs] of catch-up (how far back live can go), or the length
+ * of local rewind ([wantMs]).
  */
-fun barSpan(programme: Programme?, windowMs: Long, liveWindowMs: Long, heldMs: Long, position: Long, now: Long): BarSpan {
-    if (programme != null) return BarSpan(programme.start, programme.end, maxOf(programme.start, now - if (windowMs > 0) windowMs else heldMs), true)
-    val start = if (windowMs > 0) minOf(now - maxOf(liveWindowMs, heldMs), position) else now - heldMs
+fun barSpan(programme: Programme?, windowMs: Long, liveWindowMs: Long, wantMs: Long, keptMs: Long, position: Long, now: Long): BarSpan {
+    if (programme != null) return BarSpan(programme.start, programme.end, maxOf(programme.start, now - if (windowMs > 0) windowMs else keptMs), true)
+    if (windowMs <= 0) return BarSpan(now - maxOf(wantMs, keptMs), now, now - keptMs, false)
+    val start = minOf(now - maxOf(liveWindowMs, wantMs), position)
     return BarSpan(start, now, start, false)
 }

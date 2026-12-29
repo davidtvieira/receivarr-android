@@ -91,6 +91,7 @@ fun PlayerOverlay(
     val barFocus = remember { FocusRequester() }
     // Local rewind makes any live channel one that can be gone back in.
     val local = playback.local.collectAsState().value.takeUnless { extra }
+    val lag = playback.behind.collectAsState().value.takeUnless { extra } ?: 0
     val keeps by playback.keeps.collectAsState()
     val canRewind = rewindMs > 0 || (keeps && !extra)
     val hasBar = local != null || rewindMs > 0
@@ -133,7 +134,7 @@ fun PlayerOverlay(
                 )
             }
         }
-        ChannelLine(channel, liveBadge(state.replayFrom != null, state.rewound, local?.lagMs ?: 0), position, scrubAt, info, side)
+        ChannelLine(channel, liveBadge(state.replayFrom != null, state.rewound, lag), position, scrubAt, info, side)
         // Then the programme on now (one line), right above the bar.
         if (programme != null) {
             // Title, then how long is left in an accent pill (always the same colour).
@@ -150,7 +151,7 @@ fun PlayerOverlay(
         // (a section of its own: Down always goes to Play).
         if (controls && hasBar) {
             RewindBar(
-                programme, rewindMs, liveRewindMs, local, stepSec * 1_000L, playback::position, playback::seekBar,
+                programme, rewindMs, liveRewindMs, local, lag, stepSec * 1_000L, playback::position, playback::seekBar,
                 side.fillMaxWidth().section(up = railEntry.takeIf { programme != null }, down = playButton).focusRequester(barFocus),
                 onDraft = { scrubAt = it },
             )

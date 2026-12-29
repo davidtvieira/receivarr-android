@@ -58,7 +58,7 @@ import tv.receivarr.app.ui.theme.px
  */
 @Composable
 fun RewindBar(
-    programme: Programme?, windowMs: Long, liveWindowMs: Long, local: LocalRewind?, stepMs: Long, position: () -> Long,
+    programme: Programme?, windowMs: Long, liveWindowMs: Long, local: LocalRewind?, lag: Long, stepMs: Long, position: () -> Long,
     onSeek: (at: Long, now: Long) -> Unit, modifier: Modifier = Modifier, onDraft: (Long?) -> Unit = {},
 ) {
     val c = Theme.colors
@@ -74,10 +74,9 @@ fun RewindBar(
         }
     }
     // Scrubbing stays inside what can be gone back to, and never past now.
-    val (start, end, low, archive) = barSpan(programme, windowMs, liveWindowMs, local?.wantMs ?: 0, pos, now)
+    val (start, end, low, archive) = barSpan(programme, windowMs, liveWindowMs, local?.wantMs ?: 0, local?.keptMs ?: 0, pos, now)
     val span = (end - start).coerceAtLeast(1L)
     val min = minOf(low, now)
-    val lag = local?.lagMs ?: 0
     val at = (draft ?: if (lag > 0) now - lag else pos).coerceIn(min, now)
     LaunchedEffect(draft) { onDraft(draft?.let { it.coerceIn(min, now) }) }
     val behind = draft?.let { now - it } ?: if (lag > 0) lag else (now - pos)
@@ -144,4 +143,4 @@ fun ProgrammeBar(start: Long, end: Long, now: Long, modifier: Modifier = Modifie
 }
 
 /** Both bars keep the same end label width, so the bar never changes length between views. */
-private const val END_LABEL = 110
+private const val END_LABEL = 160

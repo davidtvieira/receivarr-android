@@ -82,6 +82,11 @@ class PlaybackManager(
     /** Local rewind on the live channel being watched; null when off, replaying or nothing yet. */
     val local: StateFlow<LocalRewind?> = _local.asStateFlow()
 
+    private val pause = PauseLag()
+    private val _behind = MutableStateFlow(0L)
+    /** How far behind live the picture of the live channel is, with or without local rewind; 0 = live, or replaying. */
+    val behind: StateFlow<Long> = _behind.asStateFlow()
+
     private val _keeps = MutableStateFlow(false)
     /** The live channel on is kept for local rewind, even before there is anything to go back to. */
     val keeps: StateFlow<Boolean> = _keeps.asStateFlow()
@@ -206,7 +211,7 @@ class PlaybackManager(
         holder = null
         _local.value = null
         _keeps.value = false
-        edge.reset()
+        atLive()
         meter.reset()
         rebuildOnStop = true
         val status = if (ready.playbackState == Player.STATE_READY) PlayStatus.Playing else PlayStatus.Connecting
@@ -264,7 +269,7 @@ class PlaybackManager(
     fun goLive() {
         val s = _state.value
         // Back in the local rewind: the newest picture is already here, no reconnect.
-        if (s.replayFrom == null && (_local.value?.lagMs ?: 0) > 0) return skipToNewest()
+        if (s.replayFrom == null && _behind.value > 0) return skipToNewest()
         tuneLive()
     }
 
@@ -274,7 +279,7 @@ class PlaybackManager(
         val there = s.replayFrom == null && (s.status is PlayStatus.Playing || s.status is PlayStatus.Connecting || s.status is PlayStatus.Reconnecting)
         when {
             !there -> tuneLive()
-            s.paused || (_local.value?.lagMs ?: 0) > 0 -> skipToNewest()
+            s.paused || _behind.value > 0 -> skipToNewest()
         }
     }
 
@@ -293,9 +298,13 @@ class PlaybackManager(
         if (p == null || s.replayFrom != null || s.status !is PlayStatus.Playing) return tuneLive()
         val keep = maxOf(factory.startBufferMs, 1_500) + 500
         // Back in the local rewind: to where live was being watched, however near that is.
+        // Nothing kept: what has arrived may not reach live after a long pause, and then the stream is opened again.
+        val lag = if (holder == null) pause.look(System.currentTimeMillis(), !p.playWhenReady) else 0
+        if (lag > 0 && lag > p.bufferedPosition - keep - p.currentPosition + 2_000) return tuneLive()
         val behind = (_local.value?.lagMs ?: 0) > 0
         val target = p.bufferedPosition - if (behind) maxOf(_local.value?.marginMs ?: 0, 500) else keep.toLong()
         if (behind || target > p.currentPosition + 1_000) jump(p, target, behindMs = 0)
+        if (lag > 0) atLive()
         if (!p.playWhenReady) togglePause()
     }
 
@@ -317,21 +326,32 @@ class PlaybackManager(
         p.seekTo(to)
         val h = holder ?: return
         edge.jumped(to, behindMs)
+        _behind.value = edge.lagMs
         _local.value = LocalRewind(h.wantMs, (to - h.floorMs - SEEK_MARGIN_MS).coerceAtLeast(0), edge.lagMs, edge.marginMs)
     }
 
-    /** What local rewind holds right now. */
+    /** The picture is live, whatever came before. */
+    private fun atLive() {
+        edge.reset()
+        pause.reset()
+        _behind.value = 0
+    }
+
+    /** What local rewind holds right now, and how far behind live the picture is. */
     private fun updateLocal() {
         val p = exo
         val h = holder
         val s = _state.value
         if (p == null || h == null || s.replayFrom != null || p.playbackState.let { it != Player.STATE_READY && it != Player.STATE_BUFFERING }) {
             _local.value = null
+            // Local rewind off (or on, and nothing on screen yet).
+            _behind.value = if (h == null && currentUrl != null && s.replayFrom == null && s.status is PlayStatus.Playing) pause.look(System.currentTimeMillis(), s.paused) else 0
             return
         }
         // Just after a jump the player says nothing is waiting ahead until it has caught up: no news.
         if (p.bufferedPosition - p.currentPosition < 100) return
         edge.look(p.currentPosition, p.bufferedPosition, !p.playWhenReady)
+        _behind.value = edge.lagMs
         _local.value = LocalRewind(h.wantMs, (p.currentPosition - h.floorMs - SEEK_MARGIN_MS).coerceAtLeast(0), edge.lagMs, edge.marginMs)
     }
 
@@ -354,7 +374,7 @@ class PlaybackManager(
     /** Wall-clock time of the picture on screen: live = now, replay = its start + played time. */
     fun position(): Long =
         if (_state.value.replayFrom != null) wanted ?: (replayBase + (exo?.currentPosition ?: 0))
-        else System.currentTimeMillis() - (_local.value?.lagMs ?: 0)
+        else System.currentTimeMillis() - _behind.value
 
     /** Rewind (negative) or forward by [deltaMs] from the picture on screen; reaching now goes live. */
     fun skip(deltaMs: Long) {
@@ -370,7 +390,19 @@ class PlaybackManager(
         }
         if (_state.value.replayFrom == null) {
             // Live with nothing held here: never open the stream again for a press that leads nowhere.
-            if (deltaMs > 0) skipToNewest() else if (canCatchUp()) catchUpFrom(-deltaMs)
+            val behind = _behind.value
+            val p = exo
+            when {
+                // Behind after a pause: on through what has arrived meanwhile.
+                deltaMs in 1 until behind && p != null && p.currentPosition + deltaMs < p.bufferedPosition - 500 -> {
+                    p.seekTo(p.currentPosition + deltaMs)
+                    pause.caughtUp(deltaMs)
+                    updateLocal()
+                }
+                deltaMs in 1 until behind && canCatchUp() -> catchUpFrom(behind - deltaMs)
+                deltaMs > 0 -> skipToNewest()
+                canCatchUp() -> catchUpFrom(behind - deltaMs)
+            }
             return
         }
         val target = position() + deltaMs
@@ -426,6 +458,7 @@ class PlaybackManager(
         _state.value = PlaybackState(order = _state.value.order)
         holder = null
         _local.value = null
+        atLive()
         _keeps.value = false
         if (rebuildOnStop) {
             rebuildOnStop = false
@@ -569,6 +602,7 @@ class PlaybackManager(
             _keeps.value = replayFrom == null && exo.let { if (it == null) factory.localRewindMs else keepBehindMs } > 0
             _state.value = PlaybackState(channel, replayFrom, rewound, PlayStatus.Connecting, order = order, preview = preview)
             _local.value = null
+            atLive()
             player.volume = level(!preview)
             // One stream at a time: wait until the previous one's connection has really closed
             // (e.g. moving from one Home preview to the next), at most 5 s...
@@ -613,7 +647,7 @@ class PlaybackManager(
         val live = _state.value.replayFrom == null
         val p = player // built here if need be, which says how much it keeps
         holder = if (live && keepBehindMs > 0) RewindHolder(keepBehindMs, rewindBudgetBytes()) else null
-        edge.reset()
+        atLive()
         _local.value = null
         p.setMediaSource(factory.mediaSource(url, openStreams, live = live, about = about, rewind = holder))
         // Another channel from Android's player card, long after the screen was left: only its sound.

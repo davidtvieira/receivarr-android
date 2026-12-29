@@ -111,6 +111,7 @@ internal fun BoxScope.PlayerControls(
     val rewind = if (config.catchup && channel.archiveDays > 0 && state.replayFrom != null) channel.archiveDays * 24 * HOUR else liveRewind
     // Local rewind makes any live channel one that can be gone back in.
     val local by playback.local.collectAsStateWithLifecycle()
+    val lag by playback.behind.collectAsStateWithLifecycle()
     val keeps by playback.keeps.collectAsStateWithLifecycle()
     val canRewind = rewind > 0 || keeps
     val scrim = Ink.copy(alpha = 0.65f)
@@ -136,7 +137,7 @@ internal fun BoxScope.PlayerControls(
         Text("${channel.num}", color = Paper.copy(alpha = 0.7f))
         Logo(channel, Modifier.size(56.dp, 32.dp), overVideo = true)
         val at = " · " + hhmm(position)
-        when (liveBadge(!live, state.rewound, local?.lagMs ?: 0)) {
+        when (liveBadge(!live, state.rewound, lag)) {
             LiveBadge.LIVE -> Pill(stringResource(CoreR.string.pill_live), Theme.colors.danger, Paper)
             LiveBadge.REWOUND -> Pill(stringResource(CoreR.string.pill_rewound) + at, Theme.colors.accent, Theme.colors.onAccent)
             LiveBadge.REPLAY -> Pill(stringResource(CoreR.string.pill_replay) + at, Theme.colors.accent, Theme.colors.onAccent)
@@ -181,7 +182,7 @@ internal fun BoxScope.PlayerControls(
         }
         val held = local
         if (held != null || rewind > 0) {
-            SeekRow(programme, rewind, liveRewind, held, position, live, onTouch, playback::seekBar)
+            SeekRow(programme, rewind, liveRewind, held, lag, position, live, onTouch, playback::seekBar)
         } else if (programme != null) {
             val span = (programme.end - programme.start).coerceAtLeast(1L)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -276,18 +277,17 @@ private fun MiniButton(container: CoreContainer, onTouch: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SeekRow(
-    programme: Programme?, windowMs: Long, liveWindowMs: Long, local: LocalRewind?, position: Long, live: Boolean,
+    programme: Programme?, windowMs: Long, liveWindowMs: Long, local: LocalRewind?, lag: Long, position: Long, live: Boolean,
     onTouch: () -> Unit, onSeek: (at: Long, now: Long) -> Unit,
 ) {
     val now = System.currentTimeMillis()
-    val (start, end, min, archive) = barSpan(programme, windowMs, liveWindowMs, local?.wantMs ?: 0, position, now)
+    val (start, end, min, archive) = barSpan(programme, windowMs, liveWindowMs, local?.wantMs ?: 0, local?.keptMs ?: 0, position, now)
     val span = (end - start).coerceAtLeast(1L)
-    val lag = local?.lagMs ?: 0
     var draft by remember(programme?.start) { mutableStateOf<Long?>(null) }
     // Live, by this bar's own clock: [position] is updated less often, and would leave the dot short of the end.
     val at = (draft ?: if (live) now - lag else position).coerceIn(minOf(min, now), now)
     fun share(t: Long) = ((t - start).toFloat() / span).coerceIn(0f, 1f)
-    val behind = draft?.let { now - it } ?: if (live || archive) lag else now - position
+    val behind = draft?.let { now - it } ?: if (live) lag else now - position
     val accent = Theme.colors.accent
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(if (archive) hhmm(start) else behindLabel(span), color = Paper, style = MaterialTheme.typography.labelMedium)
