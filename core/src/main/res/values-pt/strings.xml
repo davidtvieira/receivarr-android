@@ -198,7 +198,7 @@
     <string name="settings_updated_never">Ainda não foi buscado.</string>
     <string name="settings_updated_at">Guia atualizado em %1$s.</string>
     <string name="settings_refresh_now">Atualizar agora</string>
-    <string name="go_live">Direto</string>
+    <string name="go_live">Voltar ao direto</string>
     <string name="settings_player">Leitor</string>
     <string name="unit_seconds">%1$d s</string>
     <string name="unit_minutes">%1$d min</string>

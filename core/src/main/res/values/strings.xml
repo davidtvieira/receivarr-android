@@ -209,7 +209,7 @@
     <string name="settings_updated_never">Not fetched yet.</string>
     <string name="settings_updated_at">Guide updated on %1$s.</string>
     <string name="settings_refresh_now">Refresh now</string>
-    <string name="go_live">Live</string>
+    <string name="go_live">Back to live</string>
     <string name="settings_player">Player</string>
     <string name="unit_seconds">%1$d s</string>
     <string name="unit_minutes">%1$d min</string>
