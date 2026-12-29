@@ -393,7 +393,7 @@
     <string name="local_rewind">Recuo local</string>
     <string name="local_rewind_note">Guarda os últimos minutos da emissão neste dispositivo, para recuar em qualquer canal. Com débitos altos guarda menos.</string>
     <string name="local_rewind_off">Desligado</string>
-    <string name="pill_rewound">Recuado</string>
+    <string name="pill_rewound">DIFERIDO</string>
     <string name="crash_title">Relatório de erro</string>
     <string name="crash_notice">A app falhou. Relatório em Definições, Acerca</string>
     <string name="crash_desc">O que correu mal da última vez, para enviar ao programador. Credenciais e endereços são ocultados.</string>

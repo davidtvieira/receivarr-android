@@ -1,5 +1,7 @@
 package tv.receivarr.mobile.ui
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.widthIn
 import tv.receivarr.mobile.pipParams
 import tv.receivarr.app.core.ui.LocalButtonMetrics
 import androidx.compose.runtime.CompositionLocalProvider
@@ -48,7 +50,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
@@ -136,11 +137,10 @@ internal fun BoxScope.PlayerControls(
         BackButton(onClose, tint = Paper)
         Text("${channel.num}", color = Paper.copy(alpha = 0.7f))
         Logo(channel, Modifier.size(56.dp, 32.dp), overVideo = true)
-        val at = " · " + hhmm(position)
         when (liveBadge(!live, state.rewound, lag)) {
             LiveBadge.LIVE -> Pill(stringResource(CoreR.string.pill_live), Theme.colors.danger, Paper)
-            LiveBadge.REWOUND -> Pill(stringResource(CoreR.string.pill_rewound) + at, Theme.colors.accent, Theme.colors.onAccent)
-            LiveBadge.REPLAY -> Pill(stringResource(CoreR.string.pill_replay) + at, Theme.colors.accent, Theme.colors.onAccent)
+            LiveBadge.REWOUND -> Pill(stringResource(CoreR.string.pill_rewound), Theme.colors.accent, Theme.colors.onAccent)
+            LiveBadge.REPLAY -> Pill(stringResource(CoreR.string.pill_replay), Theme.colors.accent, Theme.colors.onAccent)
         }
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (channel.archiveDays > 0) Pill(pluralStringResource(CoreR.plurals.player_catchup_days, channel.archiveDays, channel.archiveDays), scrim, Paper)
@@ -181,15 +181,11 @@ internal fun BoxScope.PlayerControls(
             }
         }
         val held = local
+        val past = !live && !state.rewound
         if (held != null || rewind > 0) {
-            SeekRow(programme, rewind, liveRewind, held, lag, position, live, onTouch, playback::seekBar)
+            SeekRow(programme, rewind, liveRewind, held, lag, position, live, past, onTouch, playback::seekBar)
         } else if (programme != null) {
-            val span = (programme.end - programme.start).coerceAtLeast(1L)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(hhmm(programme.start), color = Paper, style = MaterialTheme.typography.labelMedium)
-                LinearProgressIndicator({ ((position - programme.start).toFloat() / span).coerceIn(0f, 1f) }, Modifier.weight(1f))
-                Text(hhmm(programme.end), color = Paper, style = MaterialTheme.typography.labelMedium)
-            }
+            ProgressRow(programme, if (live) lag else System.currentTimeMillis() - position, past)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // Back from a rewind, or (already live) jump to the newest picture downloaded.
@@ -277,7 +273,7 @@ private fun MiniButton(container: CoreContainer, onTouch: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SeekRow(
-    programme: Programme?, windowMs: Long, liveWindowMs: Long, local: LocalRewind?, lag: Long, position: Long, live: Boolean,
+    programme: Programme?, windowMs: Long, liveWindowMs: Long, local: LocalRewind?, lag: Long, position: Long, live: Boolean, past: Boolean,
     onTouch: () -> Unit, onSeek: (at: Long, now: Long) -> Unit,
 ) {
     val now = System.currentTimeMillis()
@@ -306,12 +302,37 @@ private fun SeekRow(
                 colors = SliderDefaults.colors(activeTrackColor = Color.Transparent, inactiveTrackColor = Color.Transparent),
             )
         }
-        Text(
-            if (behind >= 1_000) behindLabel(behind) else if (archive) hhmm(end) else stringResource(CoreR.string.pill_live),
-            color = Paper, style = MaterialTheme.typography.labelMedium,
+        BarEnd(
+            when {
+                // A past programme is not behind live: its end, or where the finger is.
+                past && archive -> hhmm(draft ?: end)
+                behind >= 1_000 -> behindLabel(behind)
+                else -> if (archive) hhmm(end) else stringResource(CoreR.string.pill_live)
+            },
         )
     }
 }
+
+/** The same bar with nothing to go back in: how far the programme has got, and nothing to drag. */
+@Composable
+private fun ProgressRow(programme: Programme, behind: Long, past: Boolean) {
+    val now = System.currentTimeMillis()
+    val span = (programme.end - programme.start).coerceAtLeast(1L)
+    fun share(t: Long) = ((t - programme.start).toFloat() / span).coerceIn(0f, 1f)
+    val accent = Theme.colors.accent
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(hhmm(programme.start), color = Paper, style = MaterialTheme.typography.labelMedium)
+        Canvas(Modifier.weight(1f).padding(horizontal = 6.dp).height(6.dp)) {
+            rewindTrack(share(now - behind), share(now), accent = accent, track = Paper.copy(alpha = 0.3f), height = size.height)
+        }
+        BarEnd(if (past || behind < 1_000) hhmm(programme.end) else behindLabel(behind))
+    }
+}
+
+/** What the bar's right end says. As wide as it gets, so the bar doesn't change length under the finger. */
+@Composable
+private fun BarEnd(text: String) =
+    Text(text, Modifier.widthIn(min = 72.dp), color = Paper, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End, maxLines = 1)
 
 /** The phone's slider: a small dot for a handle, in place of Material's tall stick. */
 @OptIn(ExperimentalMaterial3Api::class)

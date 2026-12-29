@@ -26,12 +26,12 @@ import tv.receivarr.app.ui.theme.Theme
 import tv.receivarr.app.ui.theme.px
 
 /**
- * The channel above the title: number, logo, the live / rewind / replay marker (with the time
- * the picture is at, which follows seeking; [scrubAt]: where OK on the bar would go), how far back catch-up goes
+ * The channel above the title: number, logo, the live / not live / replay marker, where OK on the
+ * bar would go while its marker is moved ([scrubAt]), how far back catch-up goes
  * and what the source carries. Fixed height, so nothing moves when the details arrive.
  */
 @Composable
-internal fun ChannelLine(channel: Channel, badge: LiveBadge, position: Long, scrubAt: Long?, info: StreamInfo?, modifier: Modifier = Modifier) {
+internal fun ChannelLine(channel: Channel, badge: LiveBadge, scrubAt: Long?, info: StreamInfo?, modifier: Modifier = Modifier) {
     val c = Theme.colors
     Row(
         modifier.height(64.px),
@@ -40,14 +40,12 @@ internal fun ChannelLine(channel: Channel, badge: LiveBadge, position: Long, scr
     ) {
         Text("${channel.num}", style = Theme.type.h3, color = c.textDim)
         ChannelLogo(channel, Modifier.size(112.px, 64.px), initialsStyle = Theme.type.body, nameFallback = true)
-        val at = " · " + hhmm(scrubAt ?: position)
         when (badge) {
             LiveBadge.LIVE -> Pill(stringResource(CoreR.string.pill_live), c.danger, Color(0xFFFBFBFC), dot = Color(0xFFFBFBFC))
-            LiveBadge.REWOUND -> Pill(stringResource(CoreR.string.pill_rewound) + at, c.accent, c.onAccent)
-            LiveBadge.REPLAY -> Pill(stringResource(CoreR.string.pill_replay) + at, c.accent, c.onAccent)
+            LiveBadge.REWOUND -> Pill(stringResource(CoreR.string.pill_rewound), c.accent, c.onAccent)
+            LiveBadge.REPLAY -> Pill(stringResource(CoreR.string.pill_replay), c.accent, c.onAccent)
         }
-        // At live, and scrubbing: where OK would go (gone back, the marker says it).
-        if (badge == LiveBadge.LIVE) scrubAt?.let { Pill("→ " + hhmm(it), c.warning, Color(0xFF18181B)) }
+        scrubAt?.let { Pill("→ " + hhmm(it), c.warning, Color(0xFF18181B)) }
         if (channel.archiveDays > 0) Pill(pluralStringResource(CoreR.plurals.player_catchup_days, channel.archiveDays, channel.archiveDays), c.tint, c.textDim)
         streamPills(info).forEach { Pill(it, c.tint, c.textDim) }
     }

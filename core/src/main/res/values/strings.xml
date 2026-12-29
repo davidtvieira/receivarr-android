@@ -397,7 +397,7 @@
     <string name="local_rewind">Local rewind</string>
     <string name="local_rewind_note">Keeps the last minutes of live TV in this device, to go back on any channel. At high bitrates it holds less.</string>
     <string name="local_rewind_off">Off</string>
-    <string name="pill_rewound">Rewound</string>
+    <string name="pill_rewound">NOT LIVE</string>
     <string name="crash_title">Crash report</string>
     <string name="crash_notice">The app crashed. Report in Settings, About</string>
     <string name="crash_desc">What went wrong last time, to send to the developer. Logins and addresses are blanked.</string>
