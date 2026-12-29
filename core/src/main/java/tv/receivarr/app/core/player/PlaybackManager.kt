@@ -233,6 +233,16 @@ class PlaybackManager(
         if (_state.value.preview) stop()
     }
 
+    /**
+     * The channel [by] places on in the list being watched, round from the last to the first. [skipLocked]:
+     * past the ones that would ask for the PIN, for buttons that are outside the app.
+     */
+    fun zap(by: Int, skipLocked: Boolean = false) {
+        val s = _state.value
+        val order = s.order.ifEmpty { tv.data.value.channels }
+        nextInOrder(order, s.channel?.id, by) { !skipLocked || !parental.needsPin(it) }?.let { play(it, order) }
+    }
+
     /** Replays an ended programme from its start, or from [offsetMs] into it. */
     fun replay(channel: Channel, programme: Programme, offsetMs: Long = 0) {
         if (parental.needsPin(channel)) return parental.guard(channel) { replay(channel, programme, offsetMs) }
@@ -596,6 +606,8 @@ class PlaybackManager(
         edge.reset()
         _local.value = null
         p.setMediaSource(factory.mediaSource(url, openStreams, live = live, about = about, rewind = holder))
+        // Another channel from Android's player card, long after the screen was left: only its sound.
+        if (away && hideJob?.isActive != true) showPicture(player, false)
         player.playWhenReady = true
         player.prepare()
     }

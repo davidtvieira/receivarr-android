@@ -10,10 +10,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import tv.receivarr.app.core.data.DeviceSettings
 import android.content.Context
-import android.app.PictureInPictureParams
 import android.content.res.Configuration
 import android.os.Bundle
-import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -41,7 +39,15 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             container.playback.state.map { it.channel != null && !it.preview }.distinctUntilChanged().collect(::announce)
         }
+        if (container.pipSupported) {
+            deafToPip = listenToPip(this, container.playback::togglePause)
+            lifecycleScope.launch {
+                container.playback.state.map { it.paused }.distinctUntilChanged().collect { runCatching { setPictureInPictureParams(pipParams(this@MainActivity, it)) } }
+            }
+        }
     }
+
+    private var deafToPip: () -> Unit = {}
 
     /** The small window was just left: opened again (then it resumes) or closed (then it stops). */
     private var leftPip = false
@@ -93,6 +99,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        deafToPip()
         if (!isChangingConfigurations) announce(false)
         super.onDestroy()
     }
