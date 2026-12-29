@@ -42,6 +42,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
+import tv.receivarr.app.core.player.barSpan
 import tv.receivarr.app.core.util.MINUTE_MS
 import tv.receivarr.app.ui.components.FOCUS_FILL
 import tv.receivarr.app.ui.components.ProgressBar
@@ -50,15 +51,14 @@ import tv.receivarr.app.ui.theme.Theme
 import tv.receivarr.app.ui.theme.px
 
 /**
- * Rewind bar, as the web player's scrub bar. With catch-up it spans the programme on now; without,
- * the length of local rewind, up to live.
+ * Rewind bar, as the web player's scrub bar: the programme, or up to live when there is none to go by ([barSpan]).
  * Focused, Left/Right move a marker by the step from Settings (5× when held)
  * and OK plays from there; nothing seeks before OK. [onDraft] reports the time the
  * marker stands for while it's moved (null: none), so the banner can show where OK would go.
  */
 @Composable
 fun RewindBar(
-    programme: Programme?, windowMs: Long, local: LocalRewind?, stepMs: Long, position: () -> Long,
+    programme: Programme?, windowMs: Long, liveWindowMs: Long, local: LocalRewind?, stepMs: Long, position: () -> Long,
     onSeek: (at: Long, now: Long) -> Unit, modifier: Modifier = Modifier, onDraft: (Long?) -> Unit = {},
 ) {
     val c = Theme.colors
@@ -73,12 +73,10 @@ fun RewindBar(
             delay(1_000)
         }
     }
-    // Catch-up: the programme from start to end, scrubbing inside the window and never past now.
-    val archive = windowMs > 0 && programme != null
-    val start = if (archive) programme!!.start else now - (local?.wantMs ?: 0)
-    val end = if (archive) programme!!.end else now
+    // Scrubbing stays inside what can be gone back to, and never past now.
+    val (start, end, low, archive) = barSpan(programme, windowMs, liveWindowMs, local?.wantMs ?: 0, pos, now)
     val span = (end - start).coerceAtLeast(1L)
-    val min = if (archive) maxOf(start, now - windowMs) else start
+    val min = minOf(low, now)
     val lag = local?.lagMs ?: 0
     val at = (draft ?: if (lag > 0) now - lag else pos).coerceIn(min, now)
     LaunchedEffect(draft) { onDraft(draft?.let { it.coerceIn(min, now) }) }

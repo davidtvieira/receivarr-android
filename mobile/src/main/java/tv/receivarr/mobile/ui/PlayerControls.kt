@@ -86,6 +86,7 @@ import tv.receivarr.app.core.player.stepInside
 import tv.receivarr.app.core.ui.hhmm
 import tv.receivarr.app.core.ui.minutesLabel
 import tv.receivarr.app.core.ui.rewindTrack
+import tv.receivarr.app.core.player.barSpan
 import tv.receivarr.app.core.ui.streamPills
 import tv.receivarr.core.R as CoreR
 
@@ -106,11 +107,8 @@ internal fun BoxScope.PlayerControls(
     val tracks by playback.tracks.collectAsStateWithLifecycle()
     val step by container.settings.rewindStepSec.collectAsStateWithLifecycle(DEFAULT_STEP_S)
     // As on the TV: live, the server's rewind limit; replaying, the channel's whole catch-up.
-    val rewind = when {
-        !config.catchup || channel.archiveDays <= 0 -> 0L
-        state.replayFrom != null -> channel.archiveDays * 24 * HOUR
-        else -> minOf(channel.archiveDays * 24L, config.rewindHours.toLong()) * HOUR
-    }
+    val liveRewind = if (config.catchup) minOf(channel.archiveDays * 24L, config.rewindHours.toLong()).coerceAtLeast(0) * HOUR else 0L
+    val rewind = if (config.catchup && channel.archiveDays > 0 && state.replayFrom != null) channel.archiveDays * 24 * HOUR else liveRewind
     // Local rewind makes any live channel one that can be gone back in.
     val local by playback.local.collectAsStateWithLifecycle()
     val keeps by playback.keeps.collectAsStateWithLifecycle()
@@ -182,8 +180,8 @@ internal fun BoxScope.PlayerControls(
             }
         }
         val held = local
-        if (held != null || (rewind > 0 && programme != null)) {
-            SeekRow(programme.takeIf { rewind > 0 }, rewind, held, position, live, onTouch, playback::seekBar)
+        if (held != null || rewind > 0) {
+            SeekRow(programme, rewind, liveRewind, held, position, live, onTouch, playback::seekBar)
         } else if (programme != null) {
             val span = (programme.end - programme.start).coerceAtLeast(1L)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -273,27 +271,23 @@ private fun MiniButton(container: CoreContainer, onTouch: () -> Unit) {
 }
 
 /**
- * The bar that can be dragged. With catch-up it spans the programme; without, the length of local
- * rewind, up to live. Playback moves when the finger lifts.
+ * The bar that can be dragged: the programme, or up to live when there is none to go by ([barSpan]). Playback moves when the finger lifts.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SeekRow(
-    programme: Programme?, windowMs: Long, local: LocalRewind?, position: Long, live: Boolean,
+    programme: Programme?, windowMs: Long, liveWindowMs: Long, local: LocalRewind?, position: Long, live: Boolean,
     onTouch: () -> Unit, onSeek: (at: Long, now: Long) -> Unit,
 ) {
     val now = System.currentTimeMillis()
-    val archive = programme != null
-    val start = programme?.start ?: (now - (local?.wantMs ?: 0))
-    val end = programme?.end ?: now
+    val (start, end, min, archive) = barSpan(programme, windowMs, liveWindowMs, local?.wantMs ?: 0, position, now)
     val span = (end - start).coerceAtLeast(1L)
-    val min = if (archive) maxOf(start, now - windowMs) else start
     val lag = local?.lagMs ?: 0
     var draft by remember(programme?.start) { mutableStateOf<Long?>(null) }
     // Live, by this bar's own clock: [position] is updated less often, and would leave the dot short of the end.
-    val at = (draft ?: if (live) now - lag else position).coerceIn(min, now)
+    val at = (draft ?: if (live) now - lag else position).coerceIn(minOf(min, now), now)
     fun share(t: Long) = ((t - start).toFloat() / span).coerceIn(0f, 1f)
-    val behind = draft?.let { now - it } ?: lag
+    val behind = draft?.let { now - it } ?: if (live || archive) lag else now - position
     val accent = Theme.colors.accent
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(if (archive) hhmm(start) else behindLabel(span), color = Paper, style = MaterialTheme.typography.labelMedium)
@@ -304,7 +298,7 @@ private fun SeekRow(
             }
             DotSlider(
                 share(at),
-                { draft = (start + (it.toDouble() * span).toLong()).coerceIn(min, now); onTouch() },
+                { draft = (start + (it.toDouble() * span).toLong()).coerceIn(minOf(min, now), now); onTouch() },
                 onDone = {
                     draft?.let { onSeek(it, now) }
                     draft = null
