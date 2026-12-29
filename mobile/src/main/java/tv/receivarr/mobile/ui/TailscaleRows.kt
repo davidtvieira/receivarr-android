@@ -6,13 +6,11 @@ import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
 import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import android.content.Intent
@@ -69,15 +67,16 @@ fun TailscaleRows() {
     val status = tailscaleStatus(s)
     // Set into the switch's own row, with no line between: the status and its button belong to it.
     Surface(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), color = Theme.colors.bg, shape = MaterialTheme.shapes.medium) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (s.connected) TailscaleNames(s, Modifier.weight(1f)) else Text(status, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+        // The button under the text: side by side there is no room for either.
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (s.connected) TailscaleNames(s) else Text(status, style = MaterialTheme.typography.bodySmall)
             if (s.state == "NeedsLogin" && s.loginUrl.isNotEmpty()) {
                 ActionButton(
                     stringResource(R.string.tailscale_sign_in),
-                    { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.loginUrl))) } }, Icons.AutoMirrored.Outlined.Login,
+                    { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.loginUrl))) } }, Icons.AutoMirrored.Outlined.Login, Modifier.fillMaxWidth(),
                 )
             } else if (s.state == "Running") {
-                ActionButton(stringResource(R.string.tailscale_sign_out), { Tailnet.signOut() }, Icons.AutoMirrored.Outlined.Logout)
+                ActionButton(stringResource(R.string.tailscale_sign_out), { Tailnet.signOut() }, Icons.AutoMirrored.Outlined.Logout, Modifier.fillMaxWidth())
             }
         }
     }

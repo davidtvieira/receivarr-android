@@ -36,19 +36,28 @@ fun MobileTheme(look: Look, content: @Composable () -> Unit) {
         surfaceContainerHigh = c.surface, surfaceContainerHighest = c.surfaceFocus,
         outline = c.border, outlineVariant = c.borderSoft, error = c.danger,
     )
-    // The system bars' clock and icons follow the app's theme, not the phone's: white on dark. Given
-    // to edge-to-edge itself, so it holds when Android applies the bar style again (rotation, theme).
     val dark = c.isDark
     val activity = LocalActivity.current as? ComponentActivity
     DisposableEffect(activity, dark) {
-        activity?.enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(TRANSPARENT, TRANSPARENT) { dark },
-            navigationBarStyle = SystemBarStyle.auto(0xE6F1F3F6.toInt(), 0x80141417.toInt()) { dark },
-        )
+        barsOnDark = dark
+        activity?.followTheme()
         onDispose {}
     }
     CompositionLocalProvider(LocalColors provides c) { MaterialTheme(colorScheme = scheme, content = content) }
 }
+
+/** The app's theme, as the system bars were last told. */
+private var barsOnDark = true
+
+/**
+ * Edge to edge, with the system bars' clock and icons in the app's theme, not the phone's: white on dark. Android goes
+ * back to the first style an activity was given whenever something changes (rotation, the phone's own theme), so
+ * every one reads the theme there is by then, and nothing else may set a style.
+ */
+internal fun ComponentActivity.followTheme() = enableEdgeToEdge(
+    statusBarStyle = SystemBarStyle.auto(TRANSPARENT, TRANSPARENT) { barsOnDark },
+    navigationBarStyle = SystemBarStyle.auto(0xE6F1F3F6.toInt(), 0x80141417.toInt()) { barsOnDark },
+)
 
 /** Over video, whatever the theme. */
 internal val Ink = Color(0xFF0B0B0D)
