@@ -265,7 +265,7 @@ fix: bug on opening webpage on firefox
 refactor: tailscale module
 ```
 
-Lowercase, short and plain. One kind of change per commit.
+Lowercase, short and plain. One kind of change per commit. Pull request titles are written the same way: GitHub uses the title as the message of the merge.
 
 ## The other repositories
 
