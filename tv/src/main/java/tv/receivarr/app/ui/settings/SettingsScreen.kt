@@ -55,6 +55,8 @@ fun SettingsScreen(entry: FocusRequester, onAbout: () -> Unit) {
     val context = LocalContext.current
     val crash = remember { CrashReports.read(context.filesDir) }
     var confirmClear by remember { mutableStateOf(false) }
+    var confirmTidy by remember { mutableStateOf(false) }
+    val unused by container.unusedCategories.collectAsState(emptyList())
     // The server addresses asked in a modal; its opening count gives each one a fresh form.
 
     // Choices wait here for Save. Back goes to the button first, wherever the focus is; again, it leaves them.
@@ -79,6 +81,13 @@ fun SettingsScreen(entry: FocusRequester, onAbout: () -> Unit) {
             SettingsSection(stringResource(CoreR.string.settings_learning)) {
                 Setting(stringResource(CoreR.string.settings_clear_title), stringResource(clearHint(container.session.companion != null))) {
                     DangerButton(stringResource(CoreR.string.settings_clear), { confirmClear = true }, icon = Icons.Outlined.DeleteSweep)
+                }
+                SettingDivider()
+                Setting(
+                    stringResource(CoreR.string.unused_cats_title),
+                    if (unused.isEmpty()) stringResource(CoreR.string.unused_cats_none) else stringResource(CoreR.string.unused_cats_some, unused.size),
+                ) {
+                    DangerButton(stringResource(CoreR.string.unused_cats_clear), { if (unused.isNotEmpty()) confirmTidy = true }, icon = Icons.Outlined.DeleteSweep, enabled = unused.isNotEmpty())
                 }
             }
             SettingsSection(stringResource(CoreR.string.nav_about)) {
@@ -117,6 +126,22 @@ fun SettingsScreen(entry: FocusRequester, onAbout: () -> Unit) {
     }
     }
 
+    if (confirmTidy) {
+        ConfirmDialog(
+            title = stringResource(CoreR.string.unused_cats_ask),
+            message = stringResource(CoreR.string.unused_cats_message, unused.joinToString()),
+            confirm = stringResource(CoreR.string.unused_cats_clear),
+            dismiss = stringResource(CoreR.string.cancel),
+            danger = true,
+            onConfirm = {
+                // The button this came from is off now: the focus goes back to the top of the page.
+                entry.requestFocus()
+                container.clearCategories(unused)
+                confirmTidy = false
+            },
+            onDismiss = { confirmTidy = false },
+        )
+    }
     if (confirmClear) {
         ConfirmDialog(
             title = stringResource(CoreR.string.settings_clear),

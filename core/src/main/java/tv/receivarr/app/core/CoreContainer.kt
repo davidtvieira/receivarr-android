@@ -1,5 +1,10 @@
 package tv.receivarr.app.core
 
+import tv.receivarr.app.core.data.missingCategories
+import tv.receivarr.app.core.data.categoryCounts
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.distinctUntilChanged
 import tv.receivarr.app.core.screen.SettingsDraft
 import tv.receivarr.core.R
 import tv.receivarr.app.core.data.CrashReports
@@ -118,6 +123,18 @@ open class CoreContainer(
     fun clearHistory() {
         user.clearHistory()
         toasts.info(R.string.history_cleared)
+    }
+
+    /** The favourite categories the guide has nothing of now. Reads the whole guide: not on the main thread. */
+    val unusedCategories = combine(user.data.map { it.profile.favCats }.distinctUntilChanged(), tv.data.map { it.guide }.distinctUntilChanged()) { picked, guide ->
+        if (picked.isEmpty()) emptyList()
+        else missingCategories(picked, categoryCounts(guide.values.asSequence().flatten()).map { it.first }).toList()
+    }.flowOn(Dispatchers.Default)
+
+    /** Settings: [unused] leave the favourites, the others stay as they are. */
+    fun clearCategories(unused: List<String>) {
+        user.setFavouriteCategories(user.profile.favCats - unused.toSet())
+        toasts.info(R.string.unused_cats_cleared)
     }
 
     val whatsNew = WhatsNew(context, settings, scope).also { it.start() }

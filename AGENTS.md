@@ -133,7 +133,7 @@ What the apps do today, and where to find it. Screens are in `tv` and `mobile`, 
 | **Explore** | A row for each guide category, for the next 3 hours | `screen/ExploreViewModel.kt` |
 | **TV guide** | A timeline from 12 h back to 24 h ahead | `screen/GuideViewModel.kt` |
 | **Search** | Channels, on now, coming up and earlier. Accents are ignored | `screen/SearchViewModel.kt`, `util/Search.kt` |
-| **Favourites** | Channels, and categories in order of preference. A category the guide no longer has turns grey; only the viewer removes one | `data/UserRepository.kt`, `data/Categories.kt` |
+| **Favourites** | Channels, and categories in order of preference. A category the guide no longer has turns grey; Settings clears those when the viewer asks | `data/UserRepository.kt`, `data/Categories.kt` |
 | **Player** | Live, retries, audio and subtitles, picture size, stream details | `player/PlaybackManager.kt` |
 | **Rewind** | Catch-up where there is an archive, local rewind elsewhere, shown the same way | `player/LocalRewind.kt`, `player/PlaybackManager.kt` |
 | **Watch from the start, or from a time** | Replays a past or current programme | `player/PlaybackManager.kt` (`replay`) |

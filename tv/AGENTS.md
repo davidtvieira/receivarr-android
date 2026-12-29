@@ -75,7 +75,7 @@ A hero card stays at the top, and rows scroll under it.
 
 ### Explore
 
-One row per category for the next 3 hours: favourites first, then A to Z. Rows load ten at a time while scrolling. **Favourite categories** opens a panel to choose, order and clear them. A guide without categories shows channel groups instead.
+One row per category for the next 3 hours: favourites first, then A to Z. Rows load ten at a time while scrolling. **Favourite categories** opens a panel to choose and order them. A guide without categories shows channel groups instead.
 
 ### Guide
 

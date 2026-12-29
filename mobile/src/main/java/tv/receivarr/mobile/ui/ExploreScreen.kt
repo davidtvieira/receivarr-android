@@ -2,9 +2,7 @@ package tv.receivarr.mobile.ui
 
 import androidx.compose.material.icons.filled.Star
 import tv.receivarr.app.core.ui.ActionButton
-import tv.receivarr.app.core.ui.DangerButton
 import tv.receivarr.app.core.data.missingCategories
-import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.foundation.layout.Column
 import tv.receivarr.app.core.ui.RoundButton
 import tv.receivarr.app.core.ui.Chip
@@ -87,7 +85,6 @@ private fun FavouriteCategories(container: CoreContainer, onDismiss: () -> Unit)
     val all = counts.map { it.first }
     val programmes = counts.toMap()
     val missing = missingCategories(draft, all)
-    var clearing by remember { mutableStateOf(false) }
     fun move(from: Int, to: Int) { draft = draft.toMutableList().apply { add(to, removeAt(from)) } }
     var query by remember { mutableStateOf("") }
     val found = all.filter { query.trim().fold() in it.fold() }
@@ -108,7 +105,6 @@ private fun FavouriteCategories(container: CoreContainer, onDismiss: () -> Unit)
                 RoundButton(Icons.Outlined.Close, stringResource(CoreR.string.pin_remove), { draft = draft - cat })
             }
         }
-        if (user.profile.favCats.isNotEmpty()) DangerButton(stringResource(CoreR.string.fav_cats_clear), { clearing = true }, Icons.Outlined.DeleteSweep)
         SearchField(query, { query = it }, stringResource(CoreR.string.fav_cats_search), Modifier.fillMaxWidth())
         if (found.isEmpty() && all.isNotEmpty()) Detail(stringResource(CoreR.string.fav_cats_no_match))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -122,9 +118,4 @@ private fun FavouriteCategories(container: CoreContainer, onDismiss: () -> Unit)
         }
         ActionButton(stringResource(CoreR.string.save), { container.user.setFavouriteCategories(draft); onDismiss() }, Icons.Filled.Check, Modifier.fillMaxWidth())
     }
-    if (clearing) Confirm(
-        stringResource(CoreR.string.fav_cats_clear), stringResource(CoreR.string.fav_cats_clear_message), stringResource(CoreR.string.fav_cats_clear),
-        danger = true, icon = Icons.Outlined.DeleteSweep,
-        onConfirm = { clearing = false; container.user.setFavouriteCategories(emptyList()); onDismiss() }, onDismiss = { clearing = false },
-    )
 }

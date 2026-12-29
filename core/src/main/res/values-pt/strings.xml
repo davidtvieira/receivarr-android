@@ -446,8 +446,13 @@
     <string name="loading_guide">A carregar o guia…</string>
     <string name="loading_logos">A carregar os logótipos…</string>
     <string name="fav_cats_missing">Não está no guia agora</string>
-    <string name="fav_cats_clear">Limpar categorias</string>
-    <string name="fav_cats_clear_message">Remove todas as suas categorias favoritas, também as cinzentas.</string>
+    <string name="unused_cats_title">Categorias sem uso</string>
+    <string name="unused_cats_none">Todas as suas categorias favoritas estão no guia</string>
+    <string name="unused_cats_some">Categorias favoritas que não estão no guia agora: %1$d</string>
+    <string name="unused_cats_clear">Limpar sem uso</string>
+    <string name="unused_cats_ask">Limpar categorias sem uso</string>
+    <string name="unused_cats_message">Estas saem das suas favoritas, as outras ficam: %1$s</string>
+    <string name="unused_cats_cleared">Categorias sem uso limpas</string>
     <string name="settings_agent_title">User agent</string>
     <string name="settings_agent_desc">Como a app se apresenta aos servidores. Mude só se um fornecedor a recusar</string>
     <string name="agent_custom">Personalizado</string>
@@ -460,7 +465,7 @@
         <item>Os grandes planos e as cenas com muito movimento já não param nos canais em 1080i.</item>
         <item>O Início abre logo com os seus favoritos.</item>
         <item>A barra de recuo mostra a que distância está do direto.</item>
-        <item>As categorias favoritas que não estão no guia ficam cinzentas em vez de desaparecerem, e pode limpá-las todas.</item>
+        <item>As categorias favoritas que não estão no guia ficam cinzentas em vez de desaparecerem, e pode limpá-las nas Definições.</item>
         <item>A app pode apresentar-se aos servidores como outro leitor: Definições, Leitor, User agent.</item>
     </string-array>
     <string-array name="whats_new_mobile">
@@ -468,7 +473,7 @@
         <item>A imagem volta sozinha quando regressa à app.</item>
         <item>O Início abre logo com os seus favoritos.</item>
         <item>A bola segue o dedo na barra de recuo, que mostra a que distância está do direto.</item>
-        <item>As categorias favoritas que não estão no guia ficam cinzentas, e pode limpá-las todas.</item>
+        <item>As categorias favoritas que não estão no guia ficam cinzentas, e pode limpá-las nas Definições.</item>
         <item>A app pode apresentar-se aos servidores como outro leitor: Definições, Leitor, User agent.</item>
     </string-array>
 </resources>

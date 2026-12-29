@@ -451,8 +451,13 @@
     <string name="loading_guide">Loading the guide…</string>
     <string name="loading_logos">Loading logos…</string>
     <string name="fav_cats_missing">Not in the guide now</string>
-    <string name="fav_cats_clear">Clear categories</string>
-    <string name="fav_cats_clear_message">Removes all your favourite categories, also the grey ones.</string>
+    <string name="unused_cats_title">Unused categories</string>
+    <string name="unused_cats_none">All your favourite categories are in the guide</string>
+    <string name="unused_cats_some">Favourite categories that are not in the guide now: %1$d</string>
+    <string name="unused_cats_clear">Clear unused</string>
+    <string name="unused_cats_ask">Clear unused categories</string>
+    <string name="unused_cats_message">These leave your favourites, the others stay: %1$s</string>
+    <string name="unused_cats_cleared">Unused categories cleared</string>
     <string name="settings_agent_title">User agent</string>
     <string name="settings_agent_desc">Who the app says it is to servers. Change it only if a provider refuses it</string>
     <string name="agent_custom">Custom</string>
@@ -468,7 +473,7 @@
         <item>Close-ups and busy scenes no longer freeze on channels in 1080i.</item>
         <item>Home opens with your favourites straight away.</item>
         <item>The rewind bar shows how far you are from live.</item>
-        <item>Favourite categories missing from the guide turn grey instead of disappearing, and all of them can be cleared.</item>
+        <item>Favourite categories missing from the guide turn grey instead of disappearing, and Settings can clear them.</item>
         <item>The app can tell servers it is another player: Settings, Player, User agent.</item>
     </string-array>
     <string-array name="whats_new_mobile">
@@ -476,7 +481,7 @@
         <item>The picture comes back by itself when you return to the app.</item>
         <item>Home opens with your favourites straight away.</item>
         <item>The dot follows your finger on the rewind bar, which shows how far you are from live.</item>
-        <item>Favourite categories missing from the guide turn grey, and all of them can be cleared.</item>
+        <item>Favourite categories missing from the guide turn grey, and Settings can clear them.</item>
         <item>The app can tell servers it is another player: Settings, Player, User agent.</item>
     </string-array>
 </resources>

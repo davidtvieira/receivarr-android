@@ -1,5 +1,6 @@
 package tv.receivarr.app.core
 
+import tv.receivarr.app.core.data.categoryCounts
 import tv.receivarr.core.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -215,6 +216,15 @@ class SessionTest : AppTest() {
         } finally {
             server.holding = null
         }
+    }
+
+    @Test fun `clearing the unused categories keeps the ones the guide has`() {
+        signIn()
+        val there = categoryCounts(app.tv.data.value.guide.values.asSequence().flatten()).first().first
+        app.user.setFavouriteCategories(listOf("Curling", there))
+        waitFor("the one that is gone") { await { app.unusedCategories.first() } == listOf("Curling") }
+        app.clearCategories(listOf("Curling"))
+        waitFor { app.user.profile.favCats == listOf(there) }
     }
 
     @Test fun `settings picked on another device are taken over, and changes here go to the server`() {

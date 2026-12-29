@@ -14,8 +14,8 @@ fun categoryCounts(programmes: Sequence<Programme>): List<Pair<String, Int>> {
 }
 
 /**
- * Which of the [picked] categories the guide has nothing of now: shown grey, never removed, as they can come
- * back (a sport out of season, a provider that renames). None while the guide has no categories at all to compare with.
+ * Which of the [picked] categories the guide has nothing of now: shown grey, and removed only when the viewer
+ * asks in Settings, as they can come back (a sport out of season, a provider that renames). None while the guide has no categories at all to compare with.
  */
 fun missingCategories(picked: List<String>, guide: List<String>): Set<String> {
     if (guide.isEmpty()) return emptySet()
