@@ -15,6 +15,7 @@
     <string name="err_offline">No connection</string>
     <string name="passwords_no_answer">No answer, try in a minute</string>
     <string name="toast_reason" translatable="false">%1$s · %2$s</string>
+    <string name="player_recovering">Recovering picture…</string>
     <string name="player_failed">This channel can\'t be played right now.</string>
     <string name="player_limit">No free stream (%1$d/%2$d)</string>
     <string name="player_provider_full">No free stream at the provider</string>

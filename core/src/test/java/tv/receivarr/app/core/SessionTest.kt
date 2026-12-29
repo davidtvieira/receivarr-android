@@ -25,6 +25,7 @@ import tv.receivarr.app.core.data.Stage
 import tv.receivarr.app.core.model.DvrAccess
 import tv.receivarr.app.core.net.LoginError
 import tv.receivarr.app.support.AppTest
+import androidx.test.core.app.ApplicationProvider
 
 /** Start-up, the two modes, the version gate, what syncs and what is remembered. */
 class SessionTest : AppTest() {
@@ -196,6 +197,24 @@ class SessionTest : AppTest() {
         waitFor("the upload") { server.profile.contains("\"1\"") }
         assertFalse(app.user.toggleFavourite("1"))
         waitFor { app.user.profile.favs == listOf("2") }
+    }
+
+    @Test fun `opened from its saved copy, the app has the favourites before a server answers`() {
+        signIn(companion = false)
+        app.user.toggleFavourite("2")
+        app.user.setFavouriteCategories(listOf("Desporto"))
+        waitFor { app.user.profile.favs == listOf("2") && app.user.profile.favCats == listOf("Desporto") }
+        server.holding = "/"
+        try {
+            val again = CoreContainer(ApplicationProvider.getApplicationContext(), "1.0.0", "receivarr-tv", companion = companionProvider)
+            again.session.start()
+            waitFor("the app to open") { again.session.stage.value == Stage.Ready }
+            assertEquals(listOf("2"), again.user.profile.favs)
+            assertEquals(listOf("Desporto"), again.user.profile.favCats)
+            again.scope.cancel()
+        } finally {
+            server.holding = null
+        }
     }
 
     @Test fun `settings picked on another device are taken over, and changes here go to the server`() {

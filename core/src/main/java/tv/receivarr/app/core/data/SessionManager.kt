@@ -290,7 +290,8 @@ class SessionManager(
         // happens behind it; signing in or changing mode still loads first. A playlist also needs its
         // own copy: stream addresses come from there.
         val saved = atStart && tv.canOpenFromCache() && (source as? M3uSource)?.openCopy() != false
-        if (!saved) firstLoad(c)
+        // The viewer's own favourites with it: Home would first show itself as if there were none.
+        if (saved) user.openSaved(c) else firstLoad(c)
         _progress.value = 1f
         _stage.value = Stage.Ready
 

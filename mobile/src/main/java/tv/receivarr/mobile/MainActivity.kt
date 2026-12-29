@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         container.tv.setVisible(true)
         container.user.refresh()
-        container.playback.setAudioOnly(false)
+        container.playback.backOnScreen()
         container.multiview.resume()
     }
 
@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
         val channel = now.channel
         if (!leftPip && channel != null && !now.preview && !now.paused && !container.parental.needsPin(channel)) {
             container.multiview.suspend()
-            container.playback.setAudioOnly(true)
+            container.playback.leaveScreen()
             return
         }
         stopPlaying()

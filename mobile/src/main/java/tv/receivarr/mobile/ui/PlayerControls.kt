@@ -53,7 +53,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSliderState
+import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -159,7 +159,8 @@ internal fun BoxScope.PlayerControls(
         }
         RoundButton(Icons.Filled.SkipPrevious, stringResource(CoreR.string.player_previous_channel), { zap(-1) }, tint = Paper, background = scrim)
         // While it loads the spinner is here, with nothing over it.
-        if (state.status is PlayStatus.Connecting || state.status is PlayStatus.Reconnecting) Spacer(Modifier.size(72.dp))
+        val recovering by playback.recovering.collectAsStateWithLifecycle()
+        if (recovering || state.status is PlayStatus.Connecting || state.status is PlayStatus.Reconnecting) Spacer(Modifier.size(72.dp))
         else {
             if (canRewind) RoundButton(
                 Icons.Filled.Replay, "−${stepLabel(step)}", { playback.skip(-step * 1_000L); onTouch() },
@@ -327,8 +328,11 @@ internal fun DotSlider(
     value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPointRange<Float> = 0f..1f,
     colors: SliderColors = SliderDefaults.colors(), onDone: (() -> Unit)? = null,
 ) {
+    // The state is told each new value, as Material's own slider does: left alone it stays where it began.
+    val state = remember(range) { SliderState(value, trackRange = range) }
+    state.value = value
     Slider(
-        rememberSliderState(value, trackRange = range), onChange,
+        state, onChange,
         onValueChangeFinished = onDone, colors = colors,
         // As tall as the track (16 dp), which the slider lines it up with by the top: the dot sits in the middle.
         thumb = {

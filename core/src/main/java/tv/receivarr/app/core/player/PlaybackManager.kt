@@ -192,6 +192,7 @@ class PlaybackManager(
      * the next channel.
      */
     fun adopt(channel: Channel, url: String, ready: ExoPlayer) {
+        endRecovery()
         tuneJob?.cancel()
         watchJob?.cancel()
         val old = exo
@@ -395,6 +396,7 @@ class PlaybackManager(
     }
 
     fun stop() {
+        endRecovery()
         tuneJob?.cancel()
         watchJob?.cancel()
         exo?.stop()
@@ -417,13 +419,73 @@ class PlaybackManager(
         _muted.value = on
     }
 
-    /** Sound without decoding the picture, for while nobody can see it. */
-    fun setAudioOnly(on: Boolean) {
+    private var away = false
+    private var hideJob: Job? = null
+    private var returnJob: Job? = null
+
+    private val _recovering = MutableStateFlow(false)
+    /** The viewer is back in the app and the picture isn't there yet. */
+    val recovering: StateFlow<Boolean> = _recovering.asStateFlow()
+
+    /**
+     * Nobody sees the picture any more: it carries on as sound. For a minute the picture is kept going,
+     * so that a short look at something else costs nothing; then it isn't decoded any more.
+     */
+    fun leaveScreen() {
         val p = exo ?: return
-        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, on).build()
-        // Heard without being seen, it gives way to a call or to another app's sound.
-        p.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), on)
+        away = true
+        endRecovery()
+        giveWay(p, true)
+        hideJob?.cancel()
+        hideJob = scope.launch {
+            delay(KEEP_PICTURE_MS)
+            exo?.let { showPicture(it, false) }
+        }
     }
+
+    /** Seen again: the picture is back at once, or after a new start of its decoder; if none comes the stream is opened again. */
+    fun backOnScreen() {
+        if (!away) return
+        away = false
+        hideJob?.cancel()
+        val p = exo ?: return
+        showPicture(p, true)
+        giveWay(p, false)
+        val s = _state.value
+        if (s.channel == null || s.paused || p.currentTracks.groups.none { it.type == C.TRACK_TYPE_VIDEO }) return
+        val back = PictureReturn(p.picturesShown())
+        _recovering.value = true
+        returnJob = scope.launch {
+            while (_state.value.status !is PlayStatus.Failed) {
+                delay(RETURN_LOOK_MS)
+                val now = exo ?: break
+                when (back.look(now.picturesShown(), now.isPlaying, RETURN_LOOK_MS)) {
+                    PictureReturn.Step.WAIT -> if (_state.value.paused) break
+                    PictureReturn.Step.THERE -> break
+                    PictureReturn.Step.RESTART -> {
+                        attempt = 0
+                        retry("no picture after coming back")
+                    }
+                }
+            }
+            _recovering.value = false
+        }
+    }
+
+    private fun endRecovery() {
+        returnJob?.cancel()
+        _recovering.value = false
+    }
+
+    private fun showPicture(p: ExoPlayer, on: Boolean) {
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !on).build()
+    }
+
+    /** Heard without being seen, it gives way to a call or to another app's sound. */
+    private fun giveWay(p: ExoPlayer, on: Boolean) =
+        p.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), on)
+
+    private fun ExoPlayer.picturesShown(): Int = videoDecoderCounters?.run { ensureUpdated(); renderedOutputBufferCount } ?: 0
 
     /** The volume of a screen that is [heard] or not. */
     fun level(heard: Boolean): Float = if (heard && !_muted.value) 1f else 0f
@@ -475,6 +537,7 @@ class PlaybackManager(
         preview: Boolean = false,
         rewound: Boolean = false,
     ) {
+        endRecovery()
         tuneJob?.cancel()
         tuneJob = scope.launch {
             val c = session.credentials ?: return@launch
@@ -644,6 +707,9 @@ class PlaybackManager(
     private companion object {
         const val TAG = "Playback"
         const val MAX_RETRIES = 3
+        /** Out of sight, the picture is kept going this long. */
+        const val KEEP_PICTURE_MS = 60_000L
+        const val RETURN_LOOK_MS = 100L
         /** A jump stays this far from the oldest picture held, where a whole one may not start. */
         const val SEEK_MARGIN_MS = 3_000L
         /** The nearest to live that catch-up is asked for. */

@@ -77,7 +77,7 @@ Full screen and sideways. When a channel opens, only the spinner shows, never th
 
 | What the viewer does | What happens |
 |---|---|
-| Locks the phone or opens another app while watching | Goes on **as sound**, with a card in the notifications. The other Multiview screens are suspended, and return with the app |
+| Locks the phone or opens another app while watching | Goes on **as sound**, with a card in the notifications. The picture is still decoded for the first minute, so that a short look elsewhere costs nothing. Back in the app with sound and no picture for 5 seconds, the stream is opened again (`PictureReturn`). The other Multiview screens are suspended, and return with the app |
 | Leaves while paused | Stops, and frees the stream |
 | Leaves while watching a locked channel that needs the PIN | Stops |
 | Closes the small picture-in-picture window | Stops |

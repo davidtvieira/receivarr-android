@@ -58,7 +58,7 @@ stateDiagram-v2
 
 Simple mode has no sign-in of its own. Signing out there removes the list and returns to Setup.
 
-**Opening is fast on purpose.** If there is a saved copy with channels and a guide that has not run out, the app opens on it immediately and asks the servers behind it. Only a first start shows progress. A slow or missing server must never keep someone from a working app.
+**Opening is fast on purpose.** If there is a saved copy with channels and a guide that has not run out, the app opens on it immediately and asks the servers behind it. The viewer's own data is opened from the device first too (`UserRepository.openSaved`), or Home would show itself as if there were no favourites. Only a first start shows progress. A slow or missing server must never keep someone from a working app.
 
 **Only a real refusal signs out.** "Wrong login" ends the session. A timeout, a 500 or a missing network does not.
 
