@@ -53,7 +53,7 @@
     <string name="passwords_same">Connection established</string>
     <string name="signin_servers">Servers: %1$s · change</string>
     <!-- Version gate -->
-    <string name="retry">Retry</string>
+    <string name="retry">Try again</string>
     <!-- Navigation -->
     <string name="nav_home">Home</string>
     <string name="nav_guide">TV Guide</string>
@@ -209,7 +209,7 @@
     <string name="settings_updated_never">Not fetched yet.</string>
     <string name="settings_updated_at">Guide updated on %1$s.</string>
     <string name="settings_refresh_now">Refresh now</string>
-    <string name="go_live">Live</string>
+    <string name="go_live">Back to live</string>
     <string name="settings_player">Player</string>
     <string name="unit_seconds">%1$d s</string>
     <string name="unit_minutes">%1$d min</string>

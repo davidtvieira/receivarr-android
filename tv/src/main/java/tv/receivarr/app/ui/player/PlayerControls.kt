@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.AspectRatio
@@ -40,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import tv.receivarr.app.core.model.Channel
 import tv.receivarr.app.core.model.Programme
@@ -81,7 +81,7 @@ internal fun PlayerControls(
     Row(modifier.height(76.px), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             // Pressed, it goes away: the focus moves off it first.
-            if (behind && !extra) PillButton(stringResource(CoreR.string.go_live), { playButton.requestFocus(); playback.skipToNewest() }, icon = Icons.Filled.FiberManualRecord, kind = ButtonKind.DANGER)
+            if (behind && !extra) PillButton(stringResource(CoreR.string.go_live), { playButton.requestFocus(); playback.skipToNewest() }, icon = null, kind = ButtonKind.SECONDARY)
         }
         Box(Modifier.padding(horizontal = 28.px)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.px)) {
@@ -94,7 +94,10 @@ internal fun PlayerControls(
                     Modifier.focusRequester(playButton), size = 76.px,
                     contentDescription = stringResource(if (paused) CoreR.string.play else CoreR.string.pause),
                 )
-                if (canRewind) RoundButton(Icons.Filled.Replay, "+${stepLabel(stepSec)}", { playback.skip(stepSec * 1_000L) }, inside = stepInside(stepSec), mirrored = true)
+                // At live there is nothing ahead: greyed out, once the focus has left it (it would have nowhere to be).
+                var forwardFocused by remember { mutableStateOf(false) }
+                if (canRewind) RoundButton(Icons.Filled.Replay, "+${stepLabel(stepSec)}", { playback.skip(stepSec * 1_000L) },
+                    Modifier.onFocusChanged { forwardFocused = it.hasFocus }, enabled = behind || forwardFocused, inside = stepInside(stepSec), mirrored = true)
             }
         }
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {

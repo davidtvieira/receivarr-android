@@ -16,6 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.History
+import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import java.util.Locale
 import tv.receivarr.app.core.model.Channel
@@ -26,9 +29,8 @@ import tv.receivarr.app.ui.theme.Theme
 import tv.receivarr.app.ui.theme.px
 
 /**
- * The channel above the title: number, logo, the live / not live / replay marker, where OK on the
- * bar would go while its marker is moved ([scrubAt]), how far back catch-up goes
- * and what the source carries. Fixed height, so nothing moves when the details arrive.
+ * The channel above the title: number, logo, an icon when it has catch-up, the live / not live / replay marker, where OK on the
+ * bar would go while its marker is moved ([scrubAt]) and what the source carries. Fixed height, so nothing moves when the details arrive.
  */
 @Composable
 internal fun ChannelLine(channel: Channel, badge: LiveBadge, scrubAt: Long?, info: StreamInfo?, modifier: Modifier = Modifier) {
@@ -40,13 +42,13 @@ internal fun ChannelLine(channel: Channel, badge: LiveBadge, scrubAt: Long?, inf
     ) {
         Text("${channel.num}", style = Theme.type.h3, color = c.textDim)
         ChannelLogo(channel, Modifier.size(112.px, 64.px), initialsStyle = Theme.type.body, nameFallback = true)
+        if (channel.archiveDays > 0) Icon(Icons.Outlined.History, pluralStringResource(CoreR.plurals.player_catchup_days, channel.archiveDays, channel.archiveDays), Modifier.size(32.px), tint = c.textDim)
         when (badge) {
-            LiveBadge.LIVE -> Pill(stringResource(CoreR.string.pill_live), c.danger, Color(0xFFFBFBFC), dot = Color(0xFFFBFBFC))
+            LiveBadge.LIVE -> Pill(stringResource(CoreR.string.pill_live), c.danger, Color(0xFFFBFBFC))
             LiveBadge.REWOUND -> Pill(stringResource(CoreR.string.pill_rewound), c.accent, c.onAccent)
             LiveBadge.REPLAY -> Pill(stringResource(CoreR.string.pill_replay), c.accent, c.onAccent)
         }
         scrubAt?.let { Pill("→ " + hhmm(it), c.warning, Color(0xFF18181B)) }
-        if (channel.archiveDays > 0) Pill(pluralStringResource(CoreR.plurals.player_catchup_days, channel.archiveDays, channel.archiveDays), c.tint, c.textDim)
         streamPills(info).forEach { Pill(it, c.tint, c.textDim) }
     }
 }
