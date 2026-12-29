@@ -256,7 +256,7 @@ class PlaybackManager(
         val behind = System.currentTimeMillis() - at
         // Held here already: at once, without asking the provider.
         if (l != null && _state.value.replayFrom == null && behind <= l.keptMs) return seekBack(behind)
-        if (behind <= 15_000) return tuneLive()
+        if (behind <= 15_000) return stayLive()
         tune(channel, _state.value.order, replayFrom = at, replayEnd = System.currentTimeMillis() + 4 * HOUR_MS, rewound = true)
     }
 
@@ -266,6 +266,16 @@ class PlaybackManager(
         // Back in the local rewind: the newest picture is already here, no reconnect.
         if (s.replayFrom == null && (_local.value?.lagMs ?: 0) > 0) return skipToNewest()
         tuneLive()
+    }
+
+    /** Asked for live by the bar. Live already, there is nothing to open: dragging back and returning in one go never left it. */
+    private fun stayLive() {
+        val s = _state.value
+        val there = s.replayFrom == null && (s.status is PlayStatus.Playing || s.status is PlayStatus.Connecting || s.status is PlayStatus.Reconnecting)
+        when {
+            !there -> tuneLive()
+            s.paused || (_local.value?.lagMs ?: 0) > 0 -> skipToNewest()
+        }
     }
 
     private fun tuneLive() {
