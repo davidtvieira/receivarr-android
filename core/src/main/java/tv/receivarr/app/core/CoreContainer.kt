@@ -109,6 +109,7 @@ open class CoreContainer(
         it.start()
         // Live recordings take one of the account's streams too.
         session.recordingStreams = it::uncountedStreams
+        session.learnAccess = it::updateAccess
     }
     val recordingConflicts = RecordingConflicts(session, recordings, playback, toasts, scope).also { it.start() }
     /** In or out of the favourites, and says so. */

@@ -103,7 +103,7 @@ These decide most design questions. Keep to them, and ask before going against o
 2. **Streams are scarce.** An account may allow a single one. Check for a free slot before opening a stream, count running recordings, keep one connection where one is enough, and close it as soon as it isn't needed.
 3. **Never surprise the viewer's account.** Dispatcharr allows 3 logins a minute per address, and a refused password must not be tried again automatically.
 4. **With Dispatcharr, contact only the viewer's own servers.** The app doesn't ask providers, guide sites or picture sites for anything. In Simple mode there is no server to ask, so the provider and the guide's sites are used.
-5. **Open at once.** Show the saved copy first and refresh behind it. An empty or failed answer never replaces good data.
+5. **Open knowing the viewer.** Who they are and what they may do is asked before the app shows, for at most 10 seconds, so nothing turns up afterwards. Channels and the guide open from the saved copy and refresh behind it. An empty or failed answer never replaces good data.
 6. **Private by default.** Passwords and Tailscale keys are sealed with the Android Keystore. Logins and addresses are never logged and are blanked in crash reports.
 7. **Say what happened, briefly.** Messages are short, make sense alone and don't mention earlier tries.
 8. **Look the same everywhere.** One button family, one motion curve, one palette. Never pure white or pure black. Nothing is drawn behind or around a channel logo.
@@ -134,7 +134,7 @@ What the apps do today, and where to find it. Screens are in `tv` and `mobile`, 
 | **TV guide** | A timeline from 12 h back to 24 h ahead | `screen/GuideViewModel.kt` |
 | **Search** | Channels, on now, coming up and earlier. Accents are ignored | `screen/SearchViewModel.kt`, `util/Search.kt` |
 | **Favourites** | Channels, and categories in order of preference. A category the guide no longer has turns grey; Settings clears those when the viewer asks | `data/UserRepository.kt`, `data/Categories.kt` |
-| **Player** | Live, retries, audio and subtitles, picture size, stream details | `player/PlaybackManager.kt` |
+| **Player** | LIVE is said only at the top; the button back to it shows at the bottom only when behind. Retries, audio and subtitles, picture size, stream details | `player/PlaybackManager.kt` |
 | **Rewind** | Catch-up where there is an archive, local rewind elsewhere, shown the same way | `player/LocalRewind.kt`, `player/PlaybackManager.kt` |
 | **Watch from the start, or from a time** | Replays a past or current programme | `player/PlaybackManager.kt` (`replay`) |
 | **Multiview** | Picture-in-picture, side by side, stacked, grid | `player/Multiview.kt` |

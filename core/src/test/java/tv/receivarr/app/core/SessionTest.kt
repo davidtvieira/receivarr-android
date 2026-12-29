@@ -26,6 +26,9 @@ import tv.receivarr.app.core.data.Stage
 import tv.receivarr.app.core.model.DvrAccess
 import tv.receivarr.app.core.net.LoginError
 import tv.receivarr.app.support.AppTest
+import android.os.Looper
+import java.time.Duration
+import org.robolectric.Shadows.shadowOf
 import androidx.test.core.app.ApplicationProvider
 
 /** Start-up, the two modes, the version gate, what syncs and what is remembered. */
@@ -216,6 +219,31 @@ class SessionTest : AppTest() {
         } finally {
             server.holding = null
         }
+    }
+
+    @Test fun `the app opens knowing the account and what it may do with recordings`() {
+        listOf(true, false).forEach { companion ->
+            signIn(companion)
+            assertEquals("just signed in", DvrAccess.MANAGE, app.recordings.access.value)
+            // And started again, on its saved copy.
+            val again = CoreContainer(ApplicationProvider.getApplicationContext(), "1.0.0", "receivarr-tv", companion = companionProvider)
+            again.session.start()
+            waitFor("the app to open") { again.session.stage.value == Stage.Ready }
+            assertEquals("opened again", DvrAccess.MANAGE, again.recordings.access.value)
+            assertTrue(again.session.account.value != null)
+            again.scope.cancel()
+        }
+    }
+
+    @Test fun `a login that is wrong by the time the app opens ends on sign-in`() {
+        signIn()
+        server.password = "changed"
+        val again = CoreContainer(ApplicationProvider.getApplicationContext(), "1.0.0", "receivarr-tv", companion = companionProvider)
+        again.session.start()
+        waitFor("sign-in") { again.session.stage.value == Stage.SignIn }
+        repeat(20) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1)) }
+        assertEquals(Stage.SignIn, again.session.stage.value)
+        again.scope.cancel()
     }
 
     @Test fun `clearing the unused categories keeps the ones the guide has`() {
