@@ -179,12 +179,13 @@ sh tailscale/go/build.sh                             # first, and after changes 
 
 The phone's say `mobile` instead of `tv`. `data/Updates.kt` takes the one for the device's own processor, else the normal one. **Don't rename them, and never start another file with `receivarr-tv` or `receivarr-mobile`**: 0.1.0-beta takes the first file that starts like that.
 
-### Three builds that install side by side
+### Four builds that install side by side
 
 | Build | Made by | Package ends in | Logo |
 |---|---|---|---|
 | **Release** | A build with the release key | nothing: `com.receivarr.tv`, `com.receivarr.app` | Normal |
-| **Receivarr Dev** | A release build without the key, or with `RECEIVARR_DEV=true` | `.dev` | Blue |
+| **Receivarr Dev** | `dev.yml`: the release key and `RECEIVARR_DEV=true` | `.dev` | Normal |
+| **Receivarr Local** | A release build without the key | `.local` | Blue |
 | **Debug** | `assembleDebug` | `.debug` | Blue with a bug |
 
 The key is read from `RECEIVARR_KEYSTORE`, `RECEIVARR_KEYSTORE_PASSWORD`, `RECEIVARR_KEY_ALIAS` and `RECEIVARR_KEY_PASSWORD`. Never put a key or password in the repository.

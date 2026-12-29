@@ -152,7 +152,7 @@ Kotlin, Jetpack Compose and Media3.
 ./gradlew assembleRelease      # optimised builds
 ```
 
-Without the `RECEIVARR_KEYSTORE`, `RECEIVARR_KEYSTORE_PASSWORD`, `RECEIVARR_KEY_ALIAS` and `RECEIVARR_KEY_PASSWORD` variables, a release build is **Receivarr Dev**, which installs beside the published app.
+Without the `RECEIVARR_KEYSTORE`, `RECEIVARR_KEYSTORE_PASSWORD`, `RECEIVARR_KEY_ALIAS` and `RECEIVARR_KEY_PASSWORD` variables, a release build is **Receivarr Local**, which installs beside the published app.
 
 Found a bug? Open an issue with the build shown in **About**, your device and your Dispatcharr version.
 
