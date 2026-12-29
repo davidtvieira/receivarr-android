@@ -10,6 +10,9 @@ class BarSpanTest {
     @Test fun `with a guide the bar is as long as the programme`() =
         assertEquals(BarSpan(100, 200, 100, true), barSpan(match, 1_000, 1_000, 0, 150, 150))
 
+    @Test fun `without catch-up too, but it only goes back to what is held here`() =
+        assertEquals(BarSpan(100, 200, 130, true), barSpan(match, 0, 0, 20, 150, 150))
+
     @Test fun `with no guide live is at the far right, with catch-up or local rewind`() {
         assertEquals(BarSpan(90, 150, 90, false), barSpan(null, 60, 60, 0, 150, 150))
         assertEquals(BarSpan(130, 150, 130, false), barSpan(null, 0, 0, 20, 150, 150))
