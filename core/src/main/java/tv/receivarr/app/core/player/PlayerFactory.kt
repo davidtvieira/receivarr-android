@@ -33,9 +33,9 @@ class PlayerFactory(
     /** Settings' video decoder is on Software. */
     private val preferSoftware: () -> Boolean = { false },
     /**
-     * Let the TS reader find where pictures start, for streams without access unit delimiters.
-     * It hands each field of an interlaced picture over on its own, which TV decoders take but
-     * phone decoders don't (nothing shows, or it freezes or turns green): off there.
+     * Streams that don't mark where pictures start: let the TS reader find it ([WholePictureExtractors]
+     * looks which ones). TV decoders take what comes of that, but phone decoders don't (nothing
+     * shows, or it freezes or turns green): off there.
      */
     private val splitAccessUnits: Boolean = true,
     /** How much video is held before playing starts, in ms (Settings, else the server's). */
@@ -133,10 +133,8 @@ class PlayerFactory(
         val item = MediaItem.Builder().setUri(url).setMediaMetadata(about).build()
         if (url.endsWith(".m3u8")) return HlsMediaSource.Factory(counting).createMediaSource(item)
         // Live MPEG-TS: start on the first keyframe-like access unit instead of waiting for an IDR.
-        val split = if (splitAccessUnits) DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS else 0
-        val extractors = DefaultExtractorsFactory().setTsExtractorFlags(
-            DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or split,
-        )
+        val flags = DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES
+        val extractors = if (splitAccessUnits) WholePictureExtractors(flags) else DefaultExtractorsFactory().setTsExtractorFlags(flags)
         val source = ProgressiveMediaSource.Factory(data, if (live) SkippableExtractors(extractors) else extractors)
             .setContinueLoadingCheckIntervalBytes(256 * 1024)
             .createMediaSource(item)

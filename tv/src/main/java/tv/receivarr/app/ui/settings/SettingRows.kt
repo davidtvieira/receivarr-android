@@ -34,7 +34,7 @@ internal fun SettingsSection(title: String, content: @Composable () -> Unit) {
 
 /** One setting: its name with a short description under it on the left, its control on the right. */
 @Composable
-internal fun Setting(title: String, description: String, control: @Composable () -> Unit) {
+internal fun Setting(title: String, description: String, details: (@Composable () -> Unit)? = null, control: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(vertical = 20.px),
         verticalAlignment = Alignment.CenterVertically,
@@ -43,6 +43,7 @@ internal fun Setting(title: String, description: String, control: @Composable ()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.px)) {
             Text(title, style = Theme.type.cardTitle, color = Theme.colors.text)
             if (description.isNotEmpty()) Text(description, style = Theme.type.body, color = Theme.colors.muted)
+            details?.invoke()
         }
         control()
     }

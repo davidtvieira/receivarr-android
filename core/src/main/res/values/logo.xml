@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The logo's green, light to dark. Dev builds turn it blue (core/src/dev/res): the only thing that sets them apart. -->
+    <!-- The logo's green, light to dark. Local and debug builds turn it blue (core/src/blue/res). -->
     <color name="logo_ink_light">#FF5FC4A0</color>
     <color name="logo_ink_dark">#FF349474</color>
 </resources>

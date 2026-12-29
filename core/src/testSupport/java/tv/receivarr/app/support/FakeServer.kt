@@ -37,6 +37,8 @@ class FakeServer : AutoCloseable {
     var release = "{}"
     /** Makes the next request to a path starting with the key answer with this status. */
     val failOnce = mutableMapOf<String, Int>()
+    /** Requests to paths starting with this get no answer until it is null again. */
+    @Volatile var holding: String? = null
     var profile = """{"favs":[],"favCats":[]}"""
     var recordings = "[]"
     var companionRecordings = "[]"
@@ -57,6 +59,7 @@ class FakeServer : AutoCloseable {
                     request.body?.utf8().orEmpty(), request.headers["Authorization"],
                 )
                 requests += r
+                while (holding?.let { r.path.startsWith(it) } == true) Thread.sleep(10)
                 failOnce.keys.firstOrNull { r.path.startsWith(it) }?.let { return reply(failOnce.remove(it)!!, """{"detail":"no"}""") }
                 return answer(r, request.url.queryParameter("username"), request.url.queryParameter("password"), request.url.queryParameter("action"))
             }

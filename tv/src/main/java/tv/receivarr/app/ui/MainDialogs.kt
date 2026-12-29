@@ -17,6 +17,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.stringArrayResource
+import tv.receivarr.app.core.data.WhatsNew
+import tv.receivarr.app.ui.theme.px
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.tv.material3.Text
 import tv.receivarr.app.core.ui.ActionButton
 import tv.receivarr.app.ui.components.ConfirmDialog
@@ -54,6 +59,22 @@ internal fun PasswordWarning() {
         Text(stringResource(CoreR.string.passwords_differ_title), style = Theme.type.h2, color = Theme.colors.text)
         Text(stringResource(CoreR.string.passwords_differ), style = Theme.type.body, color = Theme.colors.muted)
         ActionButton(stringResource(CoreR.string.ok), session::closePasswordWarning, icon = Icons.Outlined.Check, modifier = Modifier.align(Alignment.End))
+    }
+}
+
+/** Once after an update, and from Settings ([hidden]: not now). */
+@Composable
+internal fun WhatsNewDialog(hidden: Boolean) {
+    val news = appContainer.whatsNew
+    val open by news.open.collectAsState()
+    if (!open || hidden) return
+    CenterModal(news::close, 900) {
+        Text(stringResource(CoreR.string.whats_new_title, WhatsNew.VERSION), style = Theme.type.h2, color = Theme.colors.text)
+        for (line in stringArrayResource(CoreR.array.whats_new_tv)) Row(horizontalArrangement = Arrangement.spacedBy(16.px)) {
+            Text("•", style = Theme.type.body, color = Theme.colors.accent)
+            Text(line, style = Theme.type.body, color = Theme.colors.text)
+        }
+        ActionButton(stringResource(CoreR.string.ok), news::close, icon = Icons.Outlined.Check, modifier = Modifier.align(Alignment.End))
     }
 }
 

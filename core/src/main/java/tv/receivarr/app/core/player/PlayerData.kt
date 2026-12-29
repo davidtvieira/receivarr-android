@@ -25,8 +25,8 @@ fun rememberPosition(playback: PlaybackManager, state: PlaybackState, now: Long)
             delay(1_000)
         }
     }
-    val local by playback.local.collectAsState()
-    return if (state.replayFrom == null) now - (local?.lagMs ?: 0) else position
+    val behind by playback.behind.collectAsState()
+    return if (state.replayFrom == null) now - behind else position
 }
 
 /**

@@ -4,19 +4,18 @@ import tv.receivarr.app.core.data.OpeningCheck
 import android.content.Intent
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import tv.receivarr.app.core.data.DeviceSettings
 import android.content.Context
-import android.app.PictureInPictureParams
 import android.content.res.Configuration
 import android.os.Bundle
-import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import tv.receivarr.mobile.ui.followTheme
 import tv.receivarr.app.core.CoreContainer
 import tv.receivarr.app.core.HasContainer
 import tv.receivarr.mobile.ui.MobileRoot
@@ -30,7 +29,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        followTheme()
         container.session.start()
         // Another language, picked in Settings or on another device: the screen is made again in it.
         val shown = DeviceSettings.languageChoice(this)
@@ -41,7 +40,16 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             container.playback.state.map { it.channel != null && !it.preview }.distinctUntilChanged().collect(::announce)
         }
+        if (container.pipSupported) {
+            deafToPip = container.listenToPip(this)
+            lifecycleScope.launch {
+                combine(container.playback.state.map { it.paused }, container.playback.muted) { paused, muted -> paused to muted }.distinctUntilChanged()
+                    .collect { runCatching { setPictureInPictureParams(container.pipParams(this@MainActivity)) } }
+            }
+        }
     }
+
+    private var deafToPip: () -> Unit = {}
 
     /** The small window was just left: opened again (then it resumes) or closed (then it stops). */
     private var leftPip = false
@@ -58,7 +66,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         container.tv.setVisible(true)
         container.user.refresh()
-        container.playback.setAudioOnly(false)
+        container.playback.backOnScreen()
         container.multiview.resume()
     }
 
@@ -81,7 +89,7 @@ class MainActivity : ComponentActivity() {
         val channel = now.channel
         if (!leftPip && channel != null && !now.preview && !now.paused && !container.parental.needsPin(channel)) {
             container.multiview.suspend()
-            container.playback.setAudioOnly(true)
+            container.playback.leaveScreen()
             return
         }
         stopPlaying()
@@ -93,6 +101,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        deafToPip()
         if (!isChangingConfigurations) announce(false)
         super.onDestroy()
     }

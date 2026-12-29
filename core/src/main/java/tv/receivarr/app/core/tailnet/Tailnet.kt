@@ -17,7 +17,11 @@ import tv.receivarr.app.core.net.LocalProxy
 import tailnet.Tailnet as Native
 
 /** What Settings shows. [state] is Tailscale's own name for it (Off, Starting, NeedsLogin, Running…). */
-data class TailnetState(val on: Boolean = false, val state: String = "Off", val loginUrl: String = "", val tailnet: String = "") {
+data class TailnetState(
+    val on: Boolean = false, val state: String = "Off", val loginUrl: String = "", val tailnet: String = "",
+    /** This device's own name there. */
+    val node: String = "",
+) {
     /** False where this copy of the app has no Tailscale that runs: the switch can't be used. */
     val available get() = state != Tailnet.UNAVAILABLE
 }
@@ -139,7 +143,7 @@ object Tailnet {
         var counted = true
         val since = System.nanoTime()
         while (on && ready === latch && Native.port() > 0) {
-            val (now, url, name) = (Native.status() + "\n\n").split('\n')
+            val (now, url, name, node) = (Native.status() + "\n\n\n").split('\n')
             if (!on) break
             // It got somewhere, or has been alive for a while (no network): not what ends the app.
             if (counted && ((now != "Starting" && now != "NoState") || System.nanoTime() - since > 10_000_000_000)) {
@@ -147,7 +151,7 @@ object Tailnet {
                 unfinished = 0
             }
             val before = state_.value.state
-            state_.value = TailnetState(true, now, url, name)
+            state_.value = TailnetState(true, now, url, name, node)
             if (now == "Running") signedIn = true
             // Signed in, a request is worth holding until it can go; otherwise until it is known it can't.
             if (now == "Running" || (!signedIn && now != "Starting" && now != "NoState")) latch.countDown()

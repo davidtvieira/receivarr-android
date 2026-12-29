@@ -15,6 +15,7 @@
     <string name="err_offline">No connection</string>
     <string name="passwords_no_answer">No answer, try in a minute</string>
     <string name="toast_reason" translatable="false">%1$s · %2$s</string>
+    <string name="player_recovering">Recovering picture…</string>
     <string name="player_failed">This channel can\'t be played right now.</string>
     <string name="player_limit">No free stream (%1$d/%2$d)</string>
     <string name="player_provider_full">No free stream at the provider</string>
@@ -396,7 +397,7 @@
     <string name="local_rewind">Local rewind</string>
     <string name="local_rewind_note">Keeps the last minutes of live TV in this device, to go back on any channel. At high bitrates it holds less.</string>
     <string name="local_rewind_off">Off</string>
-    <string name="pill_rewound">Rewound</string>
+    <string name="pill_rewound">NOT LIVE</string>
     <string name="crash_title">Crash report</string>
     <string name="crash_notice">The app crashed. Report in Settings, About</string>
     <string name="crash_desc">What went wrong last time, to send to the developer. Logins and addresses are blanked.</string>
@@ -444,4 +445,43 @@
     <string name="setup_step_server">Your server</string>
     <string name="setup_next">Next</string>
     <string name="setup_skip">Skip</string>
+    <string name="loading_tailscale">Connecting to Tailscale…</string>
+    <string name="loading_sign_in">Signing in…</string>
+    <string name="loading_channels">Loading channels…</string>
+    <string name="loading_guide">Loading the guide…</string>
+    <string name="loading_logos">Loading logos…</string>
+    <string name="fav_cats_missing">Not in the guide now</string>
+    <string name="unused_cats_title">Unused categories</string>
+    <string name="unused_cats_none">All your favourite categories are in the guide</string>
+    <string name="unused_cats_some">Favourite categories that are not in the guide now: %1$d</string>
+    <string name="unused_cats_clear">Clear unused</string>
+    <string name="unused_cats_ask">Clear unused categories</string>
+    <string name="unused_cats_message">These leave your favourites, the others stay: %1$s</string>
+    <string name="unused_cats_cleared">Unused categories cleared</string>
+    <string name="settings_agent_title">User agent</string>
+    <string name="settings_agent_desc">Who the app says it is to servers. Change it only if a provider refuses it</string>
+    <string name="agent_custom">Custom</string>
+    <string name="whats_new">What\'s new</string>
+    <string name="whats_new_title">What\'s new in %1$s</string>
+    <string name="whats_new_desc">What changed in this version</string>
+    <string name="whats_new_show">Show</string>
+    <string name="agent_receivarr" translatable="false">Receivarr</string>
+    <string name="agent_vlc" translatable="false">VLC</string>
+    <string name="agent_firefox" translatable="false">Firefox</string>
+    <!-- About WhatsNew.VERSION: written again, with it, for each release. -->
+    <string-array name="whats_new_tv">
+        <item>Close-ups and busy scenes no longer freeze on channels in 1080i.</item>
+        <item>Home opens with your favourites straight away.</item>
+        <item>The rewind bar shows how far you are from live.</item>
+        <item>Favourite categories missing from the guide turn grey instead of disappearing, and Settings can clear them.</item>
+        <item>The app can tell servers it is another player: Settings, Player, User agent.</item>
+    </string-array>
+    <string-array name="whats_new_mobile">
+        <item>A new player card in the notifications: the programme and its picture, and the previous and next channel.</item>
+        <item>The picture comes back by itself when you return to the app.</item>
+        <item>Home opens with your favourites straight away.</item>
+        <item>The dot follows your finger on the rewind bar, which shows how far you are from live.</item>
+        <item>Favourite categories missing from the guide turn grey, and Settings can clear them.</item>
+        <item>The app can tell servers it is another player: Settings, Player, User agent.</item>
+    </string-array>
 </resources>

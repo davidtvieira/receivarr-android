@@ -59,8 +59,8 @@ class Updates(
     val version: String,
     /** This app's file among a release's: "[apkName]-1.2.0.apk", or the smaller one for [abi] only. */
     private val apkName: String,
-    /** "owner/name"; empty: no GitHub check. Never for debug or dev builds: a release would install beside them. */
-    private val repo: String = if (BuildConfig.DEBUG || context.packageName.endsWith(".dev")) "" else BuildConfig.UPDATE_REPO,
+    /** "owner/name"; empty: no GitHub check. Never for debug, local or dev builds: a release would install beside them. */
+    private val repo: String = if (BuildConfig.DEBUG || listOf(".dev", ".local").any(context.packageName::endsWith)) "" else BuildConfig.UPDATE_REPO,
     private val github: String = "https://api.github.com",
     /** The device's own processor, as in "receivarr-arm64-v8a-tv-1.2.0.apk". */
     private val abi: String = Build.SUPPORTED_ABIS.firstOrNull().orEmpty(),

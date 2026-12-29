@@ -73,6 +73,12 @@ import tv.receivarr.app.core.data.DispatcharrVersion
 import tv.receivarr.app.core.data.Look
 import tv.receivarr.app.core.ui.accentColor
 import tv.receivarr.app.core.ui.accentLabel
+import tv.receivarr.app.core.ui.agentLabel
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.OutlinedTextField
+import tv.receivarr.app.core.net.Agent
+import tv.receivarr.app.core.net.AgentKind
+import androidx.compose.material.icons.outlined.NewReleases
 import tv.receivarr.app.core.ui.appColors
 import tv.receivarr.app.core.ui.bufferLabel
 import tv.receivarr.app.core.ui.hhmm
@@ -326,6 +332,17 @@ private fun PlayerSettings(container: CoreContainer) {
                 { picked -> draft.pick("sleep", savedSleep, picked) { settings.saveSleepMinutes(it) } },
             )
         }
+        HorizontalDivider()
+        val savedAgent by settings.agent.collectAsStateWithLifecycle(Agent())
+        val agent = draft.shown("agent", savedAgent)
+        fun set(a: Agent) = draft.pick("agent", savedAgent, a) { settings.saveAgent(it) }
+        SettingRow(stringResource(CoreR.string.settings_agent_title), stringResource(CoreR.string.settings_agent_desc)) {
+            Picker(agent.kind, AgentKind.entries, { stringResource(agentLabel(it)) }, { set(agent.copy(kind = it)) })
+        }
+        if (agent.kind == AgentKind.CUSTOM) OutlinedTextField(
+            agent.custom, { set(agent.copy(custom = it)) }, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            singleLine = true, placeholder = { Text(Agent().header(container.updates.version), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        )
     }
 }
 
@@ -401,11 +418,25 @@ private fun Parental(container: CoreContainer) {
 @Composable
 private fun Learning(container: CoreContainer) {
     var confirm by remember { mutableStateOf(false) }
+    var tidying by remember { mutableStateOf(false) }
+    val unused by container.unusedCategories.collectAsStateWithLifecycle(emptyList())
     Section(CoreR.string.settings_learning) {
         SettingRow(stringResource(CoreR.string.settings_clear_title), stringResource(clearHint(container.session.companion != null))) {
             DangerButton(stringResource(CoreR.string.settings_clear), { confirm = true }, Icons.Outlined.DeleteSweep)
         }
+        HorizontalDivider()
+        SettingRow(
+            stringResource(CoreR.string.unused_cats_title),
+            if (unused.isEmpty()) stringResource(CoreR.string.unused_cats_none) else stringResource(CoreR.string.unused_cats_some, unused.size),
+        ) {
+            DangerButton(stringResource(CoreR.string.unused_cats_clear), { tidying = true }, Icons.Outlined.DeleteSweep, enabled = unused.isNotEmpty())
+        }
     }
+    if (tidying) Confirm(
+        stringResource(CoreR.string.unused_cats_ask), stringResource(CoreR.string.unused_cats_message, unused.joinToString()), stringResource(CoreR.string.unused_cats_clear),
+        danger = true, icon = Icons.Outlined.DeleteSweep,
+        onConfirm = { container.clearCategories(unused); tidying = false }, onDismiss = { tidying = false },
+    )
     if (confirm) Confirm(
         stringResource(CoreR.string.settings_clear), stringResource(clearHint(container.session.companion != null)), stringResource(CoreR.string.settings_clear),
         danger = true, icon = Icons.Outlined.DeleteSweep,
@@ -435,6 +466,10 @@ private fun About(container: CoreContainer) {
         val checking by container.updates.checking.collectAsStateWithLifecycle()
         SettingRow(stringResource(CoreR.string.settings_version, container.updates.version), stringResource(CoreR.string.settings_update_desc)) {
             ActionButton(stringResource(CoreR.string.update_check), { container.updates.checkNow() }, Icons.Outlined.SystemUpdate, loading = checking)
+        }
+        HorizontalDivider()
+        SettingRow(stringResource(CoreR.string.whats_new), stringResource(CoreR.string.whats_new_desc)) {
+            ActionButton(stringResource(CoreR.string.whats_new_show), container.whatsNew::show, Icons.Outlined.NewReleases)
         }
         HorizontalDivider()
         SettingRow(

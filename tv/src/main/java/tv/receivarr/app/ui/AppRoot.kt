@@ -33,6 +33,7 @@ import tv.receivarr.app.core.data.Look
 import tv.receivarr.app.core.data.Stage
 import androidx.compose.foundation.layout.size
 import tv.receivarr.app.core.ui.LoadingBar
+import tv.receivarr.app.core.ui.LoadingText
 import tv.receivarr.app.ui.components.Spinner
 import tv.receivarr.app.ui.components.ToastHost
 import tv.receivarr.app.ui.components.appBackground
@@ -79,6 +80,7 @@ fun AppRoot() {
                         ) {
                             Spinner(size = 112)
                             LoadingBar({ bar }, Theme.colors.accent, Theme.colors.text.copy(alpha = 0.15f), Modifier.size(360.px, 6.px))
+                            LoadingText(container.session.step, Theme.type.body.copy(color = Theme.colors.muted))
                         }
                         Stage.Setup -> SetupScreen()
                         Stage.SignIn -> SignInScreen()

@@ -42,23 +42,22 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
+import tv.receivarr.app.core.player.barSpan
 import tv.receivarr.app.core.util.MINUTE_MS
 import tv.receivarr.app.ui.components.FOCUS_FILL
-import tv.receivarr.app.ui.components.ProgressBar
 import tv.receivarr.app.ui.theme.Radii
 import tv.receivarr.app.ui.theme.Theme
 import tv.receivarr.app.ui.theme.px
 
 /**
- * Rewind bar, as the web player's scrub bar. With catch-up it spans the programme on now; without,
- * the length of local rewind, up to live.
+ * Rewind bar, as the web player's scrub bar: the programme, or up to live when there is none to go by ([barSpan]).
  * Focused, Left/Right move a marker by the step from Settings (5× when held)
  * and OK plays from there; nothing seeks before OK. [onDraft] reports the time the
  * marker stands for while it's moved (null: none), so the banner can show where OK would go.
  */
 @Composable
 fun RewindBar(
-    programme: Programme?, windowMs: Long, local: LocalRewind?, stepMs: Long, position: () -> Long,
+    programme: Programme?, windowMs: Long, liveWindowMs: Long, local: LocalRewind?, lag: Long, past: Boolean, stepMs: Long, position: () -> Long,
     onSeek: (at: Long, now: Long) -> Unit, modifier: Modifier = Modifier, onDraft: (Long?) -> Unit = {},
 ) {
     val c = Theme.colors
@@ -73,13 +72,10 @@ fun RewindBar(
             delay(1_000)
         }
     }
-    // Catch-up: the programme from start to end, scrubbing inside the window and never past now.
-    val archive = windowMs > 0 && programme != null
-    val start = if (archive) programme!!.start else now - (local?.wantMs ?: 0)
-    val end = if (archive) programme!!.end else now
+    // Scrubbing stays inside what can be gone back to, and never past now.
+    val (start, end, low, archive) = barSpan(programme, windowMs, liveWindowMs, local?.wantMs ?: 0, local?.keptMs ?: 0, pos, now)
     val span = (end - start).coerceAtLeast(1L)
-    val min = if (archive) maxOf(start, now - windowMs) else start
-    val lag = local?.lagMs ?: 0
+    val min = minOf(low, now)
     val at = (draft ?: if (lag > 0) now - lag else pos).coerceIn(min, now)
     LaunchedEffect(draft) { onDraft(draft?.let { it.coerceIn(min, now) }) }
     val behind = draft?.let { now - it } ?: if (lag > 0) lag else (now - pos)
@@ -112,14 +108,19 @@ fun RewindBar(
                 val frac = share(at)
                 val track = if (focused) 10.px else 6.px
                 Canvas(Modifier.fillMaxWidth().height(track)) {
-                    rewindTrack(frac, accent = fill, track = c.text.copy(alpha = 0.22f), height = size.height)
+                    rewindTrack(frac, share(now), accent = fill, track = c.text.copy(alpha = 0.22f), height = size.height)
                 }
                 val dot = if (focused) 20.px else 12.px
                 Box(Modifier.offset(x = maxWidth * frac - dot / 2).size(dot).clip(CircleShape).background(c.text))
             }
         }
         Text(
-            if (!atLive) behindLabel(behind) else if (archive) hhmm(end) else stringResource(CoreR.string.pill_live),
+            when {
+                // A past programme is not behind live: its end, or where the marker is.
+                past && archive -> hhmm(draft ?: end)
+                !atLive -> behindLabel(behind)
+                else -> if (archive) hhmm(end) else stringResource(CoreR.string.pill_live)
+            },
             style = Theme.type.body, color = if (!atLive) c.text else c.textDim,
             modifier = Modifier.width(END_LABEL.px), maxLines = 1,
         )
@@ -127,23 +128,26 @@ fun RewindBar(
 }
 
 /**
- * The same bar for channels without catch-up: just the programme on now (start, how far in,
- * end and time left), no marker and nothing to focus or scrub.
+ * The same bar with nothing to go back in, or in the banner: the programme, how far in the picture is ([at]) and how
+ * far behind live, no marker and nothing to focus or scrub.
  */
 @Composable
-fun ProgrammeBar(start: Long, end: Long, now: Long, modifier: Modifier = Modifier) {
+fun ProgrammeBar(start: Long, end: Long, at: Long, now: Long, past: Boolean, modifier: Modifier = Modifier) {
     val c = Theme.colors
-    val frac = if (end > start) ((now - start).toFloat() / (end - start)).coerceIn(0f, 1f) else 0f
+    fun share(t: Long) = if (end > start) ((t - start).toFloat() / (end - start)).coerceIn(0f, 1f) else 0f
+    val behind = !past && now - at >= 2_000
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.px)) {
         Text(hhmm(start), style = Theme.type.body, color = c.textDim)
         Box(Modifier.weight(1f).height(36.px).padding(horizontal = 10.px), contentAlignment = Alignment.CenterStart) {
-            ProgressBar(frac, Modifier.fillMaxWidth(), height = 6, track = c.text.copy(alpha = 0.22f))
+            Canvas(Modifier.fillMaxWidth().height(6.px)) {
+                rewindTrack(share(at), share(now), accent = c.accent, track = c.text.copy(alpha = 0.22f), height = size.height)
+            }
         }
         Text(
-            hhmm(end), style = Theme.type.body, color = c.textDim, maxLines = 1, modifier = Modifier.width(END_LABEL.px),
+            if (behind) behindLabel(now - at) else hhmm(end), style = Theme.type.body, color = if (behind) c.text else c.textDim, maxLines = 1, modifier = Modifier.width(END_LABEL.px),
         )
     }
 }
 
 /** Both bars keep the same end label width, so the bar never changes length between views. */
-private const val END_LABEL = 110
+private const val END_LABEL = 160

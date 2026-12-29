@@ -84,18 +84,19 @@ fun PlayerOverlay(
     val config by appContainer.session.config.collectAsState()
     // How far back the bar can go: rewinding live, the server's rewind limit; replaying, the
     // channel's whole catch-up (a programme from the guide can be days old, past that limit).
-    val rewindMs = when {
-        extra || !config.catchup || channel.archiveDays <= 0 -> 0L
-        state.replayFrom != null -> channel.archiveDays * DAY_MS
-        else -> minOf(channel.archiveDays * 24L, config.rewindHours.toLong()) * HOUR_MS
-    }
+    val catchUp = !extra && config.catchup && channel.archiveDays > 0
+    val liveRewindMs = if (catchUp) minOf(channel.archiveDays * 24L, config.rewindHours.toLong()) * HOUR_MS else 0L
+    val rewindMs = if (catchUp && state.replayFrom != null) channel.archiveDays * DAY_MS else liveRewindMs
     val stepSec by appContainer.settings.rewindStepSec.collectAsState(DEFAULT_STEP_S)
     val barFocus = remember { FocusRequester() }
     // Local rewind makes any live channel one that can be gone back in.
     val local = playback.local.collectAsState().value.takeUnless { extra }
+    val lag = playback.behind.collectAsState().value.takeUnless { extra } ?: 0
+    // A past programme, opened from the guide.
+    val past = state.replayFrom != null && !state.rewound
     val keeps by playback.keeps.collectAsState()
     val canRewind = rewindMs > 0 || (keeps && !extra)
-    val hasBar = local != null || (rewindMs > 0 && programme != null)
+    val hasBar = local != null || rewindMs > 0
     // Scrubbing: where OK on the bar would go (shown in the badge), null when not scrubbing.
     var scrubAt by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(controls) { if (!controls) scrubAt = null }
@@ -135,7 +136,7 @@ fun PlayerOverlay(
                 )
             }
         }
-        ChannelLine(channel, liveBadge(state.replayFrom != null, state.rewound, local?.lagMs ?: 0), position, scrubAt, info, side)
+        ChannelLine(channel, liveBadge(state.replayFrom != null, state.rewound, lag), scrubAt, info, side)
         // Then the programme on now (one line), right above the bar.
         if (programme != null) {
             // Title, then how long is left in an accent pill (always the same colour).
@@ -152,12 +153,12 @@ fun PlayerOverlay(
         // (a section of its own: Down always goes to Play).
         if (controls && hasBar) {
             RewindBar(
-                programme, rewindMs, local, stepSec * 1_000L, playback::position, playback::seekBar,
+                programme, rewindMs, liveRewindMs, local, lag, past, stepSec * 1_000L, playback::position, playback::seekBar,
                 side.fillMaxWidth().section(up = railEntry.takeIf { programme != null }, down = playButton).focusRequester(barFocus),
                 onDraft = { scrubAt = it },
             )
         } else if (programme != null) {
-            ProgrammeBar(programme.start, programme.end, position, side.fillMaxWidth())
+            ProgrammeBar(programme.start, programme.end, position, now, past, side.fillMaxWidth())
         }
 
         // Bottom line: full view only (the banner stops at the bar, shorter).

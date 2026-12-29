@@ -36,6 +36,8 @@ import tv.receivarr.app.core.net.LoginError
 import tv.receivarr.app.core.net.M3uSource
 import tv.receivarr.app.core.net.PublicIp
 import tv.receivarr.app.core.thumbnail.KeptPictures
+import tv.receivarr.app.core.ui.LoadingStep
+import tv.receivarr.app.core.net.Http
 
 /** Where the app is in its start-up flow. */
 sealed interface Stage {
@@ -66,6 +68,10 @@ class SessionManager(
 ) {
     private val _stage = MutableStateFlow<Stage>(Stage.Starting)
     val stage: StateFlow<Stage> = _stage.asStateFlow()
+
+    private val _step = MutableStateFlow<LoadingStep?>(null)
+    /** What the opening screen says it is doing; null while there is nothing to say. */
+    val step: StateFlow<LoadingStep?> = _step.asStateFlow()
 
     private val _progress = MutableStateFlow(0f)
     /** How far the loading screen is, 0 to 1: a step each for the server, channels and guide, then logo by logo. */
@@ -126,6 +132,8 @@ class SessionManager(
     private var started = false
 
     private suspend fun begin() {
+        // Before the first request.
+        Http.agent = settings.agent.first()
         val s = settings.servers.first() ?: return run { _stage.value = Stage.Setup }
         // Saved by a version where the companion stood in for Dispatcharr: Dispatcharr's own address is asked for again.
         if (s.companion != null && s.companion == s.dispatcharr) return openSetup()
@@ -279,6 +287,7 @@ class SessionManager(
         jobs?.cancel()
         credentials = c
         _progress.value = 0f
+        _step.value = null
         _stage.value = Stage.Starting
 
         tv.loadCache(c.username, servers?.let { "${it.source}|${it.dispatcharr}" }.orEmpty())
@@ -290,7 +299,8 @@ class SessionManager(
         // happens behind it; signing in or changing mode still loads first. A playlist also needs its
         // own copy: stream addresses come from there.
         val saved = atStart && tv.canOpenFromCache() && (source as? M3uSource)?.openCopy() != false
-        if (!saved) firstLoad(c)
+        // The viewer's own favourites with it: Home would first show itself as if there were none.
+        if (saved) user.openSaved(c) else firstLoad(c)
         _progress.value = 1f
         _stage.value = Stage.Ready
 
@@ -339,12 +349,15 @@ class SessionManager(
     /** Nothing saved, or a guide that has run out: the loading screen stays until both are in. */
     private suspend fun firstLoad(c: Credentials) {
         _progress.value = 0.1f
+        _step.value = LoadingStep.SIGN_IN
         connect(c)
         _progress.value = 0.2f
+        _step.value = LoadingStep.CHANNELS
         // A source that fails or never answers doesn't keep the app closed.
-        val fetched = withTimeoutOrNull(LOAD_LIMIT) { tv.refreshDue(source, c, refreshHours().first(), _config.value, onStep = { _progress.value = it }) }
+        val fetched = withTimeoutOrNull(LOAD_LIMIT) { tv.refreshDue(source, c, refreshHours().first(), _config.value, onStep = { _progress.value = it; _step.value = LoadingStep.GUIDE }) }
         // Then the logos too; slow ones carry on loading once the app is open.
         _progress.value = LOGOS_FROM
+        _step.value = LoadingStep.LOGOS
         if (fetched != false) withTimeoutOrNull(LOGO_LIMIT) {
             preloadLogos(tv.data.value.channels.mapNotNull { it.icon }) { _progress.value = LOGOS_FROM + it * (1 - LOGOS_FROM) }
         }

@@ -1,5 +1,10 @@
 package tv.receivarr.mobile.ui
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.widthIn
+import tv.receivarr.mobile.pipParams
+import tv.receivarr.app.core.ui.LocalButtonMetrics
+import androidx.compose.runtime.CompositionLocalProvider
 import tv.receivarr.app.core.player.PlayStatus
 import androidx.compose.foundation.layout.Spacer
 import tv.receivarr.app.core.data.DEFAULT_STEP_S
@@ -10,8 +15,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import tv.receivarr.app.core.player.icon
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.SkipNext
-import android.app.PictureInPictureParams
-import android.util.Rational
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -47,13 +50,12 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSliderState
+import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -85,6 +87,7 @@ import tv.receivarr.app.core.player.stepInside
 import tv.receivarr.app.core.ui.hhmm
 import tv.receivarr.app.core.ui.minutesLabel
 import tv.receivarr.app.core.ui.rewindTrack
+import tv.receivarr.app.core.player.barSpan
 import tv.receivarr.app.core.ui.streamPills
 import tv.receivarr.core.R as CoreR
 
@@ -105,13 +108,11 @@ internal fun BoxScope.PlayerControls(
     val tracks by playback.tracks.collectAsStateWithLifecycle()
     val step by container.settings.rewindStepSec.collectAsStateWithLifecycle(DEFAULT_STEP_S)
     // As on the TV: live, the server's rewind limit; replaying, the channel's whole catch-up.
-    val rewind = when {
-        !config.catchup || channel.archiveDays <= 0 -> 0L
-        state.replayFrom != null -> channel.archiveDays * 24 * HOUR
-        else -> minOf(channel.archiveDays * 24L, config.rewindHours.toLong()) * HOUR
-    }
+    val liveRewind = if (config.catchup) minOf(channel.archiveDays * 24L, config.rewindHours.toLong()).coerceAtLeast(0) * HOUR else 0L
+    val rewind = if (config.catchup && channel.archiveDays > 0 && state.replayFrom != null) channel.archiveDays * 24 * HOUR else liveRewind
     // Local rewind makes any live channel one that can be gone back in.
     val local by playback.local.collectAsStateWithLifecycle()
+    val lag by playback.behind.collectAsStateWithLifecycle()
     val keeps by playback.keeps.collectAsStateWithLifecycle()
     val canRewind = rewind > 0 || keeps
     val scrim = Ink.copy(alpha = 0.65f)
@@ -136,11 +137,10 @@ internal fun BoxScope.PlayerControls(
         BackButton(onClose, tint = Paper)
         Text("${channel.num}", color = Paper.copy(alpha = 0.7f))
         Logo(channel, Modifier.size(56.dp, 32.dp), overVideo = true)
-        val at = " · " + hhmm(position)
-        when (liveBadge(!live, state.rewound, local?.lagMs ?: 0)) {
+        when (liveBadge(!live, state.rewound, lag)) {
             LiveBadge.LIVE -> Pill(stringResource(CoreR.string.pill_live), Theme.colors.danger, Paper)
-            LiveBadge.REWOUND -> Pill(stringResource(CoreR.string.pill_rewound) + at, Theme.colors.accent, Theme.colors.onAccent)
-            LiveBadge.REPLAY -> Pill(stringResource(CoreR.string.pill_replay) + at, Theme.colors.accent, Theme.colors.onAccent)
+            LiveBadge.REWOUND -> Pill(stringResource(CoreR.string.pill_rewound), Theme.colors.accent, Theme.colors.onAccent)
+            LiveBadge.REPLAY -> Pill(stringResource(CoreR.string.pill_replay), Theme.colors.accent, Theme.colors.onAccent)
         }
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (channel.archiveDays > 0) Pill(pluralStringResource(CoreR.plurals.player_catchup_days, channel.archiveDays, channel.archiveDays), scrim, Paper)
@@ -149,17 +149,11 @@ internal fun BoxScope.PlayerControls(
     }
 
     Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        // Through the list being watched, round from the last to the first.
-        fun zap(by: Int) {
-            val order = state.order.ifEmpty { container.tv.data.value.channels }
-            if (order.isEmpty()) return
-            val at = order.indexOfFirst { it.id == channel.id }.coerceAtLeast(0)
-            playback.play(order[(at + by).mod(order.size)], order)
-            onTouch()
-        }
+        fun zap(by: Int) { playback.zap(by); onTouch() }
         RoundButton(Icons.Filled.SkipPrevious, stringResource(CoreR.string.player_previous_channel), { zap(-1) }, tint = Paper, background = scrim)
         // While it loads the spinner is here, with nothing over it.
-        if (state.status is PlayStatus.Connecting || state.status is PlayStatus.Reconnecting) Spacer(Modifier.size(72.dp))
+        val recovering by playback.recovering.collectAsStateWithLifecycle()
+        if (recovering || state.status is PlayStatus.Connecting || state.status is PlayStatus.Reconnecting) Spacer(Modifier.size(72.dp))
         else {
             if (canRewind) RoundButton(
                 Icons.Filled.Replay, "−${stepLabel(step)}", { playback.skip(-step * 1_000L); onTouch() },
@@ -187,19 +181,19 @@ internal fun BoxScope.PlayerControls(
             }
         }
         val held = local
-        if (held != null || (rewind > 0 && programme != null)) {
-            SeekRow(programme.takeIf { rewind > 0 }, rewind, held, position, live, onTouch, playback::seekBar)
+        val past = !live && !state.rewound
+        if (held != null || rewind > 0) {
+            SeekRow(programme, rewind, liveRewind, held, lag, position, live, past, onTouch, playback::seekBar)
         } else if (programme != null) {
-            val span = (programme.end - programme.start).coerceAtLeast(1L)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(hhmm(programme.start), color = Paper, style = MaterialTheme.typography.labelMedium)
-                LinearProgressIndicator({ ((position - programme.start).toFloat() / span).coerceIn(0f, 1f) }, Modifier.weight(1f))
-                Text(hhmm(programme.end), color = Paper, style = MaterialTheme.typography.labelMedium)
-            }
+            ProgressRow(programme, if (live) lag else System.currentTimeMillis() - position, past)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // Back from a rewind, or (already live) jump to the newest picture downloaded.
-            DangerButton(stringResource(CoreR.string.go_live), { onTouch(); playback.skipToNewest() }, Icons.Filled.FiberManualRecord)
+            // Slim, so it doesn't weigh on the picture; a finger still has the usual room around it.
+            val slim = LocalButtonMetrics.current.copy(height = 28.dp, sidePadding = 12.dp, topPadding = 4.dp, gap = 6.dp, icon = 12.dp)
+            CompositionLocalProvider(LocalButtonMetrics provides slim) {
+                DangerButton(stringResource(CoreR.string.go_live), { onTouch(); playback.skipToNewest() }, Icons.Filled.FiberManualRecord)
+            }
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.End) {
             @Composable
             fun Action(icon: ImageVector, label: String, onClick: () -> Unit) = RoundButton(icon, label, { onTouch(); onClick() }, tint = Paper)
@@ -269,43 +263,38 @@ private fun MiniButton(container: CoreContainer, onTouch: () -> Unit) {
     if (!container.pipSupported) return
     RoundButton(Icons.Outlined.PictureInPictureAlt, stringResource(CoreR.string.player_mini), {
         onTouch()
-        runCatching { activity?.enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()) }
+        runCatching { activity?.run { enterPictureInPictureMode(container.pipParams(this)) } }
     }, tint = Paper)
 }
 
 /**
- * The bar that can be dragged. With catch-up it spans the programme; without, the length of local
- * rewind, up to live. Playback moves when the finger lifts.
+ * The bar that can be dragged: the programme, or up to live when there is none to go by ([barSpan]). Playback moves when the finger lifts.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SeekRow(
-    programme: Programme?, windowMs: Long, local: LocalRewind?, position: Long, live: Boolean,
+    programme: Programme?, windowMs: Long, liveWindowMs: Long, local: LocalRewind?, lag: Long, position: Long, live: Boolean, past: Boolean,
     onTouch: () -> Unit, onSeek: (at: Long, now: Long) -> Unit,
 ) {
     val now = System.currentTimeMillis()
-    val archive = programme != null
-    val start = programme?.start ?: (now - (local?.wantMs ?: 0))
-    val end = programme?.end ?: now
+    val (start, end, min, archive) = barSpan(programme, windowMs, liveWindowMs, local?.wantMs ?: 0, local?.keptMs ?: 0, position, now)
     val span = (end - start).coerceAtLeast(1L)
-    val min = if (archive) maxOf(start, now - windowMs) else start
-    val lag = local?.lagMs ?: 0
     var draft by remember(programme?.start) { mutableStateOf<Long?>(null) }
     // Live, by this bar's own clock: [position] is updated less often, and would leave the dot short of the end.
-    val at = (draft ?: if (live) now - lag else position).coerceIn(min, now)
+    val at = (draft ?: if (live) now - lag else position).coerceIn(minOf(min, now), now)
     fun share(t: Long) = ((t - start).toFloat() / span).coerceIn(0f, 1f)
-    val behind = draft?.let { now - it } ?: lag
+    val behind = draft?.let { now - it } ?: if (live) lag else now - position
     val accent = Theme.colors.accent
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(if (archive) hhmm(start) else behindLabel(span), color = Paper, style = MaterialTheme.typography.labelMedium)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             // The slider draws no track of its own; inset by half the handle, so it ends where the handle stops.
             Canvas(Modifier.fillMaxWidth().padding(horizontal = 6.dp).height(6.dp)) {
-                rewindTrack(share(at), accent = accent, track = Paper.copy(alpha = 0.3f), height = size.height)
+                rewindTrack(share(at), share(now), accent = accent, track = Paper.copy(alpha = 0.3f), height = size.height)
             }
             DotSlider(
                 share(at),
-                { draft = (start + (it.toDouble() * span).toLong()).coerceIn(min, now); onTouch() },
+                { draft = (start + (it.toDouble() * span).toLong()).coerceIn(minOf(min, now), now); onTouch() },
                 onDone = {
                     draft?.let { onSeek(it, now) }
                     draft = null
@@ -313,12 +302,37 @@ private fun SeekRow(
                 colors = SliderDefaults.colors(activeTrackColor = Color.Transparent, inactiveTrackColor = Color.Transparent),
             )
         }
-        Text(
-            if (behind >= 1_000) behindLabel(behind) else if (archive) hhmm(end) else stringResource(CoreR.string.pill_live),
-            color = Paper, style = MaterialTheme.typography.labelMedium,
+        BarEnd(
+            when {
+                // A past programme is not behind live: its end, or where the finger is.
+                past && archive -> hhmm(draft ?: end)
+                behind >= 1_000 -> behindLabel(behind)
+                else -> if (archive) hhmm(end) else stringResource(CoreR.string.pill_live)
+            },
         )
     }
 }
+
+/** The same bar with nothing to go back in: how far the programme has got, and nothing to drag. */
+@Composable
+private fun ProgressRow(programme: Programme, behind: Long, past: Boolean) {
+    val now = System.currentTimeMillis()
+    val span = (programme.end - programme.start).coerceAtLeast(1L)
+    fun share(t: Long) = ((t - programme.start).toFloat() / span).coerceIn(0f, 1f)
+    val accent = Theme.colors.accent
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(hhmm(programme.start), color = Paper, style = MaterialTheme.typography.labelMedium)
+        Canvas(Modifier.weight(1f).padding(horizontal = 6.dp).height(6.dp)) {
+            rewindTrack(share(now - behind), share(now), accent = accent, track = Paper.copy(alpha = 0.3f), height = size.height)
+        }
+        BarEnd(if (past || behind < 1_000) hhmm(programme.end) else behindLabel(behind))
+    }
+}
+
+/** What the bar's right end says. As wide as it gets, so the bar doesn't change length under the finger. */
+@Composable
+private fun BarEnd(text: String) =
+    Text(text, Modifier.widthIn(min = 72.dp), color = Paper, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End, maxLines = 1)
 
 /** The phone's slider: a small dot for a handle, in place of Material's tall stick. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -327,8 +341,11 @@ internal fun DotSlider(
     value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPointRange<Float> = 0f..1f,
     colors: SliderColors = SliderDefaults.colors(), onDone: (() -> Unit)? = null,
 ) {
+    // The state is told each new value, as Material's own slider does: left alone it stays where it began.
+    val state = remember(range) { SliderState(value, trackRange = range) }
+    state.value = value
     Slider(
-        rememberSliderState(value, trackRange = range), onChange,
+        state, onChange,
         onValueChangeFinished = onDone, colors = colors,
         // As tall as the track (16 dp), which the slider lines it up with by the top: the dot sits in the middle.
         thumb = {
