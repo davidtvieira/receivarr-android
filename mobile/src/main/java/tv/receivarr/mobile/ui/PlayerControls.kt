@@ -37,7 +37,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
@@ -198,7 +197,7 @@ internal fun BoxScope.PlayerControls(
             // Slim, so it doesn't weigh on the picture; a finger still has the usual room around it.
             val slim = LocalButtonMetrics.current.copy(height = 28.dp, sidePadding = 12.dp, topPadding = 4.dp, gap = 6.dp, icon = 12.dp)
             if (badge != LiveBadge.LIVE) CompositionLocalProvider(LocalButtonMetrics provides slim, LocalColors provides LocalColors.current.copy(text = Paper)) {
-                SecondaryButton(stringResource(CoreR.string.go_live), { onTouch(); playback.skipToNewest() }, Icons.Filled.FastForward)
+                SecondaryButton(stringResource(CoreR.string.go_live), { onTouch(); playback.skipToNewest() }, null)
             }
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.End) {
             @Composable

@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.AspectRatio
@@ -81,7 +80,7 @@ internal fun PlayerControls(
     Row(modifier.height(76.px), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             // Pressed, it goes away: the focus moves off it first.
-            if (behind && !extra) PillButton(stringResource(CoreR.string.go_live), { playButton.requestFocus(); playback.skipToNewest() }, icon = Icons.Filled.FastForward, kind = ButtonKind.SECONDARY)
+            if (behind && !extra) PillButton(stringResource(CoreR.string.go_live), { playButton.requestFocus(); playback.skipToNewest() }, icon = null, kind = ButtonKind.SECONDARY)
         }
         Box(Modifier.padding(horizontal = 28.px)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.px)) {
