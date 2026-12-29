@@ -282,7 +282,10 @@ class SessionManager(
      */
     private suspend fun enter(c: Credentials, atStart: Boolean = false) {
         loading?.cancel()
-        loading = scope.launch { load(c, atStart) }.also { it.join() }
+        // Kept before it is waited for, or nothing could stop it.
+        val job = scope.launch { load(c, atStart) }
+        loading = job
+        job.join()
     }
 
     private suspend fun load(c: Credentials, atStart: Boolean) {

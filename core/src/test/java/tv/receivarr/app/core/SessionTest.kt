@@ -225,6 +225,8 @@ class SessionTest : AppTest() {
         listOf(true, false).forEach { companion ->
             signIn(companion)
             assertEquals("just signed in", DvrAccess.MANAGE, app.recordings.access.value)
+            // The companion at another address than Dispatcharr's, or the app would ask for the servers again.
+            await { app.settings.saveServers(Servers(server.url, if (companion) server.url.replace("localhost", "127.0.0.1") else null)) }
             // And started again, on its saved copy.
             val again = CoreContainer(ApplicationProvider.getApplicationContext(), "1.0.0", "receivarr-tv", companion = companionProvider)
             again.session.start()
@@ -236,7 +238,7 @@ class SessionTest : AppTest() {
     }
 
     @Test fun `a login that is wrong by the time the app opens ends on sign-in`() {
-        signIn()
+        signIn(companion = false)
         server.password = "changed"
         val again = CoreContainer(ApplicationProvider.getApplicationContext(), "1.0.0", "receivarr-tv", companion = companionProvider)
         again.session.start()
