@@ -27,6 +27,8 @@ import tv.receivarr.app.core.data.SessionManager
 import tv.receivarr.app.core.data.Toasts
 import tv.receivarr.app.core.data.TvRepository
 import tv.receivarr.app.core.data.Updates
+import tv.receivarr.app.core.data.WhatsNew
+import tv.receivarr.app.core.net.Http
 import tv.receivarr.app.core.data.UserRepository
 import tv.receivarr.app.core.data.UserStore
 import tv.receivarr.app.core.player.Multiview
@@ -83,6 +85,8 @@ open class CoreContainer(
     val inPip = MutableStateFlow(false)
 
     init {
+        Http.version = appVersion
+        scope.launch { settings.agent.collect { Http.agent = it } }
         scope.launch { settings.stretchPictures.collect { Thumbnails.stretch.value = it } }
         scope.launch { bufferSize.drop(1).collect { playback.rebuildPlayer() } }
         scope.launch { videoDecoder.drop(1).collect { playback.rebuildPlayer() } }
@@ -116,6 +120,7 @@ open class CoreContainer(
         toasts.info(R.string.history_cleared)
     }
 
+    val whatsNew = WhatsNew(context, settings, scope).also { it.start() }
     val updates = Updates(context, session, toasts, scope, appVersion, apkName).also { it.start() }
 }
 

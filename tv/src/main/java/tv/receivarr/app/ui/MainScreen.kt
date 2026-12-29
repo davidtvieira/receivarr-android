@@ -120,7 +120,9 @@ internal fun MainScreen() {
     if (aboutOpen) AboutDialog(onDismiss = { aboutOpen = false })
     PasswordWarning()
     val warned by container.session.passwordWarning.collectAsState()
-    UpdateOffer(hidden = players.liveOpen || warned)
+    val news by container.whatsNew.open.collectAsState()
+    WhatsNewDialog(hidden = players.liveOpen || warned)
+    UpdateOffer(hidden = players.liveOpen || warned || news)
 
     details?.let { a ->
         val playing by container.playback.state.collectAsState()

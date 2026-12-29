@@ -28,6 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import tv.receivarr.app.core.data.WhatsNew
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -126,6 +131,24 @@ fun Prompts(container: CoreContainer, watching: Boolean, onStopWatching: () -> U
             title = { WindowBars(); Text(stringResource(CoreR.string.passwords_differ_title)) },
             text = { Text(stringResource(CoreR.string.passwords_differ)) },
             confirmButton = { ActionButton(stringResource(CoreR.string.ok), close, Icons.Outlined.Check) },
+        )
+        return
+    }
+
+    val news by container.whatsNew.open.collectAsStateWithLifecycle()
+    if (news && !watching) {
+        AlertDialog(
+            onDismissRequest = container.whatsNew::close,
+            title = { WindowBars(); Text(stringResource(CoreR.string.whats_new_title, WhatsNew.VERSION)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    for (line in stringArrayResource(CoreR.array.whats_new_mobile)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("•", color = Theme.colors.accent)
+                        Text(line)
+                    }
+                }
+            },
+            confirmButton = { ActionButton(stringResource(CoreR.string.ok), container.whatsNew::close, Icons.Outlined.Check) },
         )
         return
     }

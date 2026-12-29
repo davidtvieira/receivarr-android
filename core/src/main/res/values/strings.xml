@@ -445,4 +445,38 @@
     <string name="setup_step_server">Your server</string>
     <string name="setup_next">Next</string>
     <string name="setup_skip">Skip</string>
+    <string name="loading_tailscale">Connecting to Tailscale…</string>
+    <string name="loading_sign_in">Signing in…</string>
+    <string name="loading_channels">Loading channels…</string>
+    <string name="loading_guide">Loading the guide…</string>
+    <string name="loading_logos">Loading logos…</string>
+    <string name="fav_cats_missing">Not in the guide now</string>
+    <string name="fav_cats_clear">Clear categories</string>
+    <string name="fav_cats_clear_message">Removes all your favourite categories, also the grey ones.</string>
+    <string name="settings_agent_title">User agent</string>
+    <string name="settings_agent_desc">Who the app says it is to servers. Change it only if a provider refuses it</string>
+    <string name="agent_custom">Custom</string>
+    <string name="whats_new">What\'s new</string>
+    <string name="whats_new_title">What\'s new in %1$s</string>
+    <string name="whats_new_desc">What changed in this version</string>
+    <string name="whats_new_show">Show</string>
+    <string name="agent_receivarr" translatable="false">Receivarr</string>
+    <string name="agent_vlc" translatable="false">VLC</string>
+    <string name="agent_firefox" translatable="false">Firefox</string>
+    <!-- About WhatsNew.VERSION: written again, with it, for each release. -->
+    <string-array name="whats_new_tv">
+        <item>Close-ups and busy scenes no longer freeze on channels in 1080i.</item>
+        <item>Home opens with your favourites straight away.</item>
+        <item>The rewind bar shows how far you are from live.</item>
+        <item>Favourite categories missing from the guide turn grey instead of disappearing, and all of them can be cleared.</item>
+        <item>The app can tell servers it is another player: Settings, Player, User agent.</item>
+    </string-array>
+    <string-array name="whats_new_mobile">
+        <item>A new player card in the notifications: the programme and its picture, and the previous and next channel.</item>
+        <item>The picture comes back by itself when you return to the app.</item>
+        <item>Home opens with your favourites straight away.</item>
+        <item>The dot follows your finger on the rewind bar, which shows how far you are from live.</item>
+        <item>Favourite categories missing from the guide turn grey, and all of them can be cleared.</item>
+        <item>The app can tell servers it is another player: Settings, Player, User agent.</item>
+    </string-array>
 </resources>

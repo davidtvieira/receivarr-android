@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,6 +85,10 @@ fun SettingsScreen(entry: FocusRequester, onAbout: () -> Unit) {
                 val checking by container.updates.checking.collectAsState()
                 Setting(stringResource(CoreR.string.settings_version, container.updates.version), stringResource(CoreR.string.settings_update_desc)) {
                     ActionButton(stringResource(CoreR.string.update_check), { container.updates.checkNow() }, icon = Icons.Outlined.SystemUpdate, loading = checking)
+                }
+                SettingDivider()
+                Setting(stringResource(CoreR.string.whats_new), stringResource(CoreR.string.whats_new_desc)) {
+                    ActionButton(stringResource(CoreR.string.whats_new_show), container.whatsNew::show, icon = Icons.Outlined.NewReleases)
                 }
                 if (crash != null) {
                     SettingDivider()

@@ -133,7 +133,7 @@ What the apps do today, and where to find it. Screens are in `tv` and `mobile`, 
 | **Explore** | A row for each guide category, for the next 3 hours | `screen/ExploreViewModel.kt` |
 | **TV guide** | A timeline from 12 h back to 24 h ahead | `screen/GuideViewModel.kt` |
 | **Search** | Channels, on now, coming up and earlier. Accents are ignored | `screen/SearchViewModel.kt`, `util/Search.kt` |
-| **Favourites** | Channels, and categories in order of preference | `data/UserRepository.kt`, `data/Categories.kt` |
+| **Favourites** | Channels, and categories in order of preference. A category the guide no longer has turns grey; only the viewer removes one | `data/UserRepository.kt`, `data/Categories.kt` |
 | **Player** | Live, retries, audio and subtitles, picture size, stream details | `player/PlaybackManager.kt` |
 | **Rewind** | Catch-up where there is an archive, local rewind elsewhere, shown the same way | `player/LocalRewind.kt`, `player/PlaybackManager.kt` |
 | **Watch from the start, or from a time** | Replays a past or current programme | `player/PlaybackManager.kt` (`replay`) |
@@ -146,6 +146,8 @@ What the apps do today, and where to find it. Screens are in `tv` and `mobile`, 
 | **Programme pictures** | From the companion or Dispatcharr, else the channel logo | `thumbnail/KeptPictures.kt` |
 | **Tailscale built in** | Reach a home server from anywhere | `tailnet/Tailnet.kt`, `tailscale/go` |
 | **Updates** | Tells the viewer about a new release, downloads the APK for the device's processor, opens the installer | `data/Updates.kt` |
+| **What's new** | Once after an update, and from Settings. Write its lines and `VERSION` again for each release | `data/WhatsNew.kt`, `whats_new_…` in `strings.xml` |
+| **User agent** | Who the app says it is to servers: itself, VLC, Firefox or one's own text. On this device only | `net/Agent.kt` |
 | **Crash report** | Kept on the device, copied by the viewer if they want | `data/CrashReports.kt` |
 | **Look** | Dark, light or the device's theme, five accents, English and Portuguese | `ui/Palette.kt`, `data/DeviceSettings.kt` |
 

@@ -113,6 +113,8 @@ On first start, choose how to connect:
 
 **The guide** is fetched from Dispatcharr every 2 hours, or at once with **Refresh now**. How often Dispatcharr updates it is set there, in **M3U & EPG Manager**. In Simple mode, choose how often in Settings.
 
+**If a provider refuses the app,** Settings can make it say it is VLC, Firefox or a name of your own (**User agent**).
+
 **Away from home**, use the [built-in Tailscale](#tailscale-built-in), another VPN, or a reverse proxy with HTTPS. Never expose Dispatcharr on an open port.
 
 ## Recommended setup

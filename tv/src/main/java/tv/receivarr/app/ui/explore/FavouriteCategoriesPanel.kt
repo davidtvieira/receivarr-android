@@ -37,6 +37,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.Text
 import tv.receivarr.app.ui.appContainer
 import tv.receivarr.app.core.ui.ActionButton
+import tv.receivarr.app.core.ui.DangerButton
+import tv.receivarr.app.core.data.missingCategories
+import tv.receivarr.app.ui.components.ConfirmDialog
+import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.draw.alpha
 import tv.receivarr.app.core.ui.CancelButton
 import tv.receivarr.app.core.ui.Chip
 import tv.receivarr.app.ui.components.LocalPanelClose
@@ -64,7 +70,9 @@ fun FavouriteCategoriesPanel(onDismiss: () -> Unit) {
     val all = counts.map { it.first }
     val programmes = counts.toMap()
     // Two groups: the chosen ones (in the order picked), then every other, the most common first.
-    val mine = draft.mapNotNull { f -> all.firstOrNull { it.equals(f, ignoreCase = true) } }.distinctBy { it.lowercase() }
+    val mine = draft.map { f -> all.firstOrNull { it.equals(f, ignoreCase = true) } ?: f }.distinctBy { it.lowercase() }
+    val missing = missingCategories(mine, all)
+    var clearing by remember { mutableStateOf(false) }
     val rest = all.filterNot { it.lowercase() in chosen }
     val shown = mine + rest
     // The search narrows the others; the picked ones stay in sight.
@@ -117,10 +125,13 @@ fun FavouriteCategoriesPanel(onDismiss: () -> Unit) {
                                 key(cat.lowercase()) {
                                     val on = cat.lowercase() in chosen
                                     val isMoving = reorder && moving == cat
+                                    val gone = cat in missing
                                     Chip(
-                                        if (reorder) cat else "$cat · ${programmes[cat]}", on, { toggle(cat) },
+                                        if (gone) "$cat · ${stringResource(CoreR.string.fav_cats_missing)}" else if (reorder) cat else "$cat · ${programmes[cat]}",
+                                        on && !gone, { toggle(cat) },
                                         modifier = (if (offset + i == 0) Modifier.focusRequester(first) else Modifier)
                                             .then(if (reorder) Modifier.animatePlacement() else Modifier)
+                                            .alpha(if (gone) 0.55f else 1f)
                                             .then(
                                                 if (!reorder) Modifier
                                                 else Modifier
@@ -157,10 +168,18 @@ fun FavouriteCategoriesPanel(onDismiss: () -> Unit) {
         }
         // Pinned under the list: Save keeps the picks, Cancel drops them.
         val close = LocalPanelClose.current ?: onDismiss
-        Row(Modifier.fillMaxWidth().padding(bottom = 48.px), horizontalArrangement = Arrangement.spacedBy(16.px, Alignment.End)) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 48.px), horizontalArrangement = Arrangement.spacedBy(16.px)) {
+            if (user.profile.favCats.isNotEmpty()) DangerButton(stringResource(CoreR.string.fav_cats_clear), { clearing = true }, Icons.Outlined.DeleteSweep)
+            Spacer(Modifier.weight(1f))
             CancelButton(stringResource(CoreR.string.cancel), close, Icons.Filled.Close)
             ActionButton(stringResource(CoreR.string.save), { container.user.setFavouriteCategories(draft); close() }, Icons.Filled.Check)
         }
+        if (clearing) ConfirmDialog(
+            title = stringResource(CoreR.string.fav_cats_clear), message = stringResource(CoreR.string.fav_cats_clear_message),
+            confirm = stringResource(CoreR.string.fav_cats_clear), dismiss = stringResource(CoreR.string.cancel), danger = true,
+            onConfirm = { clearing = false; container.user.setFavouriteCategories(emptyList()); close() },
+            onDismiss = { clearing = false },
+        )
       }
     }
 }

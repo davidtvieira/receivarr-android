@@ -99,7 +99,7 @@ In Simple mode the viewer enters an Xtream login or an M3U link. A `get.php` lin
 
 ### HTTP
 
-`net/Http.kt` has the only OkHttp client. API calls, pictures and video all go through it, so there is one place that decides the route (see [Tailscale](#tailscale)). Don't create another client: its traffic would skip Tailscale.
+`net/Http.kt` has the only OkHttp client. API calls, pictures and video all go through it, so there is one place that decides the route (see [Tailscale](#tailscale)). Don't create another client: its traffic would skip Tailscale. It also writes the `User-Agent` the viewer chose (`net/Agent.kt`) on every request.
 
 A failed answer is an `HttpException` with a `code`. `data/ErrorText.kt` turns errors into words, with the same texts as the web app.
 
@@ -229,7 +229,9 @@ After a change in `tailscale/go`, run `go test ./...` there, then `build.sh`, th
 | `ui/Motion.kt` | One duration (300 ms) and one curve. Use `motion()` |
 | `ui/Palette.kt` | Every colour. Never pure white or black |
 | `ui/SaveBar.kt` | The one Discard / Save bar |
-| `ui/Spinner.kt` | The one loading animation. There is no "Loading…" text |
+| `ui/Spinner.kt` | The one loading animation |
+| `ui/LoadingText.kt` | What is being loaded, in words, only on the screen the app opens with (`SessionManager.step`). Everywhere else the spinner is alone |
+| `ui/RewindTrack.kt` | The rewind bar: watched in the accent, up to live in a softer accent, still to come in grey |
 | `data/Toasts.kt` | One message at a time. A warning or error is never replaced by a plain confirmation |
 
 On/off settings are switches, never a pair of buttons.
