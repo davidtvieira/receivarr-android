@@ -36,7 +36,7 @@ What an app passes in says how it differs:
 
 - `apkName`: the file to look for in a release (`receivarr-tv` or `receivarr-mobile`)
 - `companion`: `CompanionServer` from the `companion` module, or `null`
-- `splitAccessUnits`: on for TV, off on the phone, where hardware decoders fail with split fields
+- `splitAccessUnits`: on for TV, where channels that don't mark their pictures are read another way (`WholePictures.kt`); off on the phone, where hardware decoders fail with split fields
 
 To add a service, create it in `CoreContainer` and pass it what it needs through its constructor. Don't add global objects.
 
@@ -191,7 +191,7 @@ The bar, buttons and labels are the same. Going forward to the newest point retu
 
 ### Other files
 
-`PlayerFactory.kt` builds players (buffers, decoder, transport stream options). `SmoothVideoRenderer.kt` evens out frame times that some TV decoders bunch together. `FrameRateMeter.kt` measures the real frame rate for automatic frame rate. `LiveSkip.kt` jumps forward inside what is already downloaded.
+`PlayerFactory.kt` builds players (buffers, decoder, transport stream options). `WholePictures.kt` looks whether a channel marks where its pictures start, so that TV decoders get whole pictures: never set `FLAG_DETECT_ACCESS_UNITS` for every channel, it cuts marked ones into pieces and the picture freezes in busy scenes. `SmoothVideoRenderer.kt` evens out frame times that some TV decoders bunch together. `FrameRateMeter.kt` measures the real frame rate for automatic frame rate. `LiveSkip.kt` jumps forward inside what is already downloaded.
 
 ## Recordings
 
