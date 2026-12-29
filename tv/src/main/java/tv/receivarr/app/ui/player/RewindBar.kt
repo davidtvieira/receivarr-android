@@ -112,7 +112,7 @@ fun RewindBar(
                 val frac = share(at)
                 val track = if (focused) 10.px else 6.px
                 Canvas(Modifier.fillMaxWidth().height(track)) {
-                    rewindTrack(frac, accent = fill, track = c.text.copy(alpha = 0.22f), height = size.height)
+                    rewindTrack(frac, share(now), accent = fill, track = c.text.copy(alpha = 0.22f), height = size.height)
                 }
                 val dot = if (focused) 20.px else 12.px
                 Box(Modifier.offset(x = maxWidth * frac - dot / 2).size(dot).clip(CircleShape).background(c.text))

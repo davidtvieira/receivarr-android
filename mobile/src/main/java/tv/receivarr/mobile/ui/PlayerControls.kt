@@ -1,5 +1,8 @@
 package tv.receivarr.mobile.ui
 
+import tv.receivarr.mobile.pipParams
+import tv.receivarr.app.core.ui.LocalButtonMetrics
+import androidx.compose.runtime.CompositionLocalProvider
 import tv.receivarr.app.core.player.PlayStatus
 import androidx.compose.foundation.layout.Spacer
 import tv.receivarr.app.core.data.DEFAULT_STEP_S
@@ -10,8 +13,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import tv.receivarr.app.core.player.icon
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.SkipNext
-import android.app.PictureInPictureParams
-import android.util.Rational
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -149,14 +150,7 @@ internal fun BoxScope.PlayerControls(
     }
 
     Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        // Through the list being watched, round from the last to the first.
-        fun zap(by: Int) {
-            val order = state.order.ifEmpty { container.tv.data.value.channels }
-            if (order.isEmpty()) return
-            val at = order.indexOfFirst { it.id == channel.id }.coerceAtLeast(0)
-            playback.play(order[(at + by).mod(order.size)], order)
-            onTouch()
-        }
+        fun zap(by: Int) { playback.zap(by); onTouch() }
         RoundButton(Icons.Filled.SkipPrevious, stringResource(CoreR.string.player_previous_channel), { zap(-1) }, tint = Paper, background = scrim)
         // While it loads the spinner is here, with nothing over it.
         val recovering by playback.recovering.collectAsStateWithLifecycle()
@@ -200,7 +194,11 @@ internal fun BoxScope.PlayerControls(
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // Back from a rewind, or (already live) jump to the newest picture downloaded.
-            DangerButton(stringResource(CoreR.string.go_live), { onTouch(); playback.skipToNewest() }, Icons.Filled.FiberManualRecord)
+            // Slim, so it doesn't weigh on the picture; a finger still has the usual room around it.
+            val slim = LocalButtonMetrics.current.copy(height = 28.dp, sidePadding = 12.dp, topPadding = 4.dp, gap = 6.dp, icon = 12.dp)
+            CompositionLocalProvider(LocalButtonMetrics provides slim) {
+                DangerButton(stringResource(CoreR.string.go_live), { onTouch(); playback.skipToNewest() }, Icons.Filled.FiberManualRecord)
+            }
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.End) {
             @Composable
             fun Action(icon: ImageVector, label: String, onClick: () -> Unit) = RoundButton(icon, label, { onTouch(); onClick() }, tint = Paper)
@@ -270,7 +268,7 @@ private fun MiniButton(container: CoreContainer, onTouch: () -> Unit) {
     if (!container.pipSupported) return
     RoundButton(Icons.Outlined.PictureInPictureAlt, stringResource(CoreR.string.player_mini), {
         onTouch()
-        runCatching { activity?.enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()) }
+        runCatching { activity?.run { enterPictureInPictureMode(pipParams(this, container.playback.state.value.paused)) } }
     }, tint = Paper)
 }
 
@@ -302,7 +300,7 @@ private fun SeekRow(
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             // The slider draws no track of its own; inset by half the handle, so it ends where the handle stops.
             Canvas(Modifier.fillMaxWidth().padding(horizontal = 6.dp).height(6.dp)) {
-                rewindTrack(share(at), accent = accent, track = Paper.copy(alpha = 0.3f), height = size.height)
+                rewindTrack(share(at), share(now), accent = accent, track = Paper.copy(alpha = 0.3f), height = size.height)
             }
             DotSlider(
                 share(at),
