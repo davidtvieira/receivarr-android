@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"tailscale.com/ipn"
+	"tailscale.com/ipn/ipnstate"
 	"tailscale.com/net/netmon"
 	"tailscale.com/tsnet"
 )
@@ -166,23 +167,23 @@ func Logout() error {
 	return lc.Logout(ctx)
 }
 
-// Status is "state\nloginURL\ntailnet": state is Off, Starting, NeedsLogin, NeedsMachineAuth or Running.
+// Status is "state\nloginURL\ntailnet\nnode": node is this device's name in the tailnet, and state is Off, Starting, NeedsLogin, NeedsMachineAuth or Running.
 func Status() string {
 	mu.Lock()
 	s := server
 	mu.Unlock()
 	if s == nil {
-		return "Off\n\n"
+		return "Off\n\n\n"
 	}
 	lc, err := s.LocalClient()
 	if err != nil {
-		return "Starting\n\n"
+		return "Starting\n\n\n"
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	st, err := lc.StatusWithoutPeers(ctx)
 	if err != nil {
-		return "Starting\n\n"
+		return "Starting\n\n\n"
 	}
 	if st.BackendState == "Running" {
 		if p, err := lc.GetPrefs(ctx); err == nil && !p.RouteAll {
@@ -193,7 +194,18 @@ func Status() string {
 	if st.CurrentTailnet != nil {
 		name = st.CurrentTailnet.Name
 	}
-	return st.BackendState + "\n" + st.AuthURL + "\n" + name
+	return st.BackendState + "\n" + st.AuthURL + "\n" + name + "\n" + nodeName(st.Self)
+}
+
+// nodeName is the name the tailnet gave this device, which can differ from the one it asked for (a number at the end).
+func nodeName(self *ipnstate.PeerStatus) string {
+	if self == nil {
+		return ""
+	}
+	if name, _, _ := strings.Cut(self.DNSName, "."); name != "" {
+		return name
+	}
+	return self.HostName
 }
 
 // Login asks for a fresh login page; it shows up in Status.

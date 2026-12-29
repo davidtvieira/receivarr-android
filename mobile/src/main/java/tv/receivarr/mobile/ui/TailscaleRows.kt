@@ -11,7 +11,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import android.content.Intent
 import android.net.Uri
@@ -29,7 +31,18 @@ import tv.receivarr.core.R
 @Composable
 fun TailscaleInfo() {
     val s by Tailnet.state.collectAsStateWithLifecycle()
-    SettingRow(stringResource(R.string.tailscale_switch), if (s.on || !s.available) tailscaleStatus(s) else stringResource(R.string.off))
+    val title = stringResource(R.string.tailscale_switch)
+    if (s.connected) SettingRow(title, details = { TailscaleNames(s) })
+    else SettingRow(title, if (s.on || !s.available) tailscaleStatus(s) else stringResource(R.string.off))
+}
+
+private val TailnetState.connected get() = on && state == "Running" && (node.isNotEmpty() || tailnet.isNotEmpty())
+
+/** This device's name and the account, each on a line of its own, cut to fit: a mail loses its middle, so both ends can be told. */
+@Composable
+private fun TailscaleNames(s: TailnetState, modifier: Modifier = Modifier) = Column(modifier) {
+    if (s.node.isNotEmpty()) Text(s.node, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    if (s.tailnet.isNotEmpty()) Text(s.tailnet, style = MaterialTheme.typography.bodySmall, color = Theme.colors.muted, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
 }
 
 @Composable
@@ -57,7 +70,7 @@ fun TailscaleRows() {
     // Set into the switch's own row, with no line between: the status and its button belong to it.
     Surface(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), color = Theme.colors.bg, shape = MaterialTheme.shapes.medium) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(status, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            if (s.connected) TailscaleNames(s, Modifier.weight(1f)) else Text(status, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
             if (s.state == "NeedsLogin" && s.loginUrl.isNotEmpty()) {
                 ActionButton(
                     stringResource(R.string.tailscale_sign_in),
