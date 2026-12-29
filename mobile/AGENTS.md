@@ -19,7 +19,7 @@ When something works differently from the TV, there must be a reason that comes 
 | `MobileApp.kt` | Process start. Creates `CoreContainer` with the phone's options |
 | `MainActivity.kt` | Lifecycle, language, picture-in-picture, what happens in the background |
 | `PlaybackService.kt`, `CardPlayer.kt`, `CardArt.kt` | The notification and lock screen card |
-| `Pip.kt` | The small window's one button |
+| `Pip.kt` | The small window's two buttons |
 | `ui/MobileRoot.kt` | One screen per stage, opening a player, messages |
 | `ui/MainScreen.kt` | Bottom menu, swiping between pages, the More sheet |
 | `ui/HomeScreen.kt`, `ExploreScreen.kt`, `SearchScreen.kt`, `GuideScreen.kt` | The four main pages |
@@ -86,7 +86,7 @@ Full screen and sideways. When a channel opens, only the spinner shows, never th
 
 The card shows the programme, with its picture (or the whole channel logo), its channel and how far it is, and has previous channel, play or pause, and next channel. `CardPlayer` puts that over the real player, so a new programme changes the card without touching the stream. Seeking makes no sense there for live TV, so it is removed. The arrows skip channels that need the PIN, as it can't be asked for outside the app.
 
-The small picture-in-picture window has play or pause only (`Pip.kt`); Android adds full screen and close. `container.parental.relock()` locks parental channels again whenever the app leaves the screen.
+The small picture-in-picture window has play or pause, and mute (`Pip.kt`); Android adds full screen and close. `container.parental.relock()` locks parental channels again whenever the app leaves the screen.
 
 ## Look
 

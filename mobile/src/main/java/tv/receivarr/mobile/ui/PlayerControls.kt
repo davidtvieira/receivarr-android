@@ -268,7 +268,7 @@ private fun MiniButton(container: CoreContainer, onTouch: () -> Unit) {
     if (!container.pipSupported) return
     RoundButton(Icons.Outlined.PictureInPictureAlt, stringResource(CoreR.string.player_mini), {
         onTouch()
-        runCatching { activity?.run { enterPictureInPictureMode(pipParams(this, container.playback.state.value.paused)) } }
+        runCatching { activity?.run { enterPictureInPictureMode(container.pipParams(this)) } }
     }, tint = Paper)
 }
 

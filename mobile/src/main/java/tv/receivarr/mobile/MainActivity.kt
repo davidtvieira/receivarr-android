@@ -4,6 +4,7 @@ import tv.receivarr.app.core.data.OpeningCheck
 import android.content.Intent
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
@@ -14,7 +15,7 @@ import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import tv.receivarr.mobile.ui.followTheme
 import tv.receivarr.app.core.CoreContainer
 import tv.receivarr.app.core.HasContainer
 import tv.receivarr.mobile.ui.MobileRoot
@@ -28,7 +29,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        followTheme()
         container.session.start()
         // Another language, picked in Settings or on another device: the screen is made again in it.
         val shown = DeviceSettings.languageChoice(this)
@@ -40,9 +41,10 @@ class MainActivity : ComponentActivity() {
             container.playback.state.map { it.channel != null && !it.preview }.distinctUntilChanged().collect(::announce)
         }
         if (container.pipSupported) {
-            deafToPip = listenToPip(this, container.playback::togglePause)
+            deafToPip = container.listenToPip(this)
             lifecycleScope.launch {
-                container.playback.state.map { it.paused }.distinctUntilChanged().collect { runCatching { setPictureInPictureParams(pipParams(this@MainActivity, it)) } }
+                combine(container.playback.state.map { it.paused }, container.playback.muted) { paused, muted -> paused to muted }.distinctUntilChanged()
+                    .collect { runCatching { setPictureInPictureParams(container.pipParams(this@MainActivity)) } }
             }
         }
     }
