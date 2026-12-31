@@ -86,7 +86,7 @@ class RecordingsRepository(
         }
 
     /** Works out [access]: the companion session's, or (Dispatcharr mode) asked of Dispatcharr. */
-    private suspend fun updateAccess() {
+    suspend fun updateAccess() {
         _access.value = if (session.companion != null) {
             Http.authorise = null
             val s = session.session.value

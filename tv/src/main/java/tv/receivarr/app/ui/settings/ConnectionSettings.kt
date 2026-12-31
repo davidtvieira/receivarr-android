@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import com.google.zxing.BarcodeFormat
@@ -49,7 +50,18 @@ import tv.receivarr.core.R as CoreR
 @Composable
 internal fun TailscaleInfo() {
     val s by Tailnet.state.collectAsStateWithLifecycle()
-    Setting(stringResource(CoreR.string.tailscale_switch), if (s.on || !s.available) tailscaleStatus(s) else stringResource(CoreR.string.off)) {}
+    val title = stringResource(CoreR.string.tailscale_switch)
+    if (s.connected) Setting(title, "", details = { TailscaleNames(s) }) {}
+    else Setting(title, if (s.on || !s.available) tailscaleStatus(s) else stringResource(CoreR.string.off)) {}
+}
+
+private val TailnetState.connected get() = on && state == "Running" && (node.isNotEmpty() || tailnet.isNotEmpty())
+
+/** This device's name and the account, each on a line of its own, cut to fit: a mail loses its middle, so both ends can be told. */
+@Composable
+private fun TailscaleNames(s: TailnetState, modifier: Modifier = Modifier) = Column(modifier) {
+    if (s.node.isNotEmpty()) Text(s.node, style = Theme.type.body, color = Theme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    if (s.tailnet.isNotEmpty()) Text(s.tailnet, style = Theme.type.body, color = Theme.colors.muted, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
 }
 
 @Composable
@@ -79,7 +91,7 @@ internal fun TailscaleSetting() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(24.px),
         ) {
-            Text(status, Modifier.weight(1f), style = Theme.type.body, color = Theme.colors.text)
+            if (s.connected) TailscaleNames(s, Modifier.weight(1f)) else Text(status, Modifier.weight(1f), style = Theme.type.body, color = Theme.colors.text)
             val signIn = s.state == "NeedsLogin" && s.loginUrl.isNotEmpty()
             // One button for both, so the focus stays on it when the one becomes the other.
             if (signIn || s.state == "Running") {

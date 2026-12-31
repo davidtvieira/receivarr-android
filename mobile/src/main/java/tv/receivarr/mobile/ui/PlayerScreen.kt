@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -73,6 +74,7 @@ fun PlayerScreen(container: CoreContainer, onClose: () -> Unit) {
     val playback = container.playback
     val multiview = container.multiview
     val state by playback.state.collectAsStateWithLifecycle()
+    val recovering by playback.recovering.collectAsStateWithLifecycle()
     val user by container.user.data.collectAsStateWithLifecycle()
     val data by container.tv.data.collectAsStateWithLifecycle()
     val mv by multiview.state.collectAsStateWithLifecycle()
@@ -178,7 +180,8 @@ fun PlayerScreen(container: CoreContainer, onClose: () -> Unit) {
                 list = true
             },
         )
-        if (mv.layout == MvLayout.SINGLE) when (val status = state.status) {
+        if (mv.layout == MvLayout.SINGLE && recovering && state.status !is PlayStatus.Failed) Recovering(inPip, Modifier.align(Alignment.Center))
+        else if (mv.layout == MvLayout.SINGLE) when (val status = state.status) {
             is PlayStatus.Connecting, is PlayStatus.Reconnecting -> Loader(Modifier.align(Alignment.Center))
             is PlayStatus.Failed -> Column(
                 Modifier.align(Alignment.Center).widthIn(max = 420.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -281,6 +284,21 @@ internal fun Immersive(activity: Activity) {
             barsAway = false
             activity.requestedOrientation = before
             bars.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+}
+
+/** Back in the app and no picture yet: nothing for a blink, then the loader, and what it is about if it takes longer. */
+@Composable
+private fun Recovering(small: Boolean, modifier: Modifier) {
+    var waited by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { delay(300); waited = 1; delay(1_700); waited = 2 }
+    if (waited == 0) return
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Loader()
+        // Under the loader, which stays in the middle.
+        AnimatedVisibility(waited == 2 && !small, Modifier.offset(y = 56.dp), enter = fadeIn(motion()), exit = fadeOut(motion())) {
+            Text(stringResource(CoreR.string.player_recovering), color = Paper, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

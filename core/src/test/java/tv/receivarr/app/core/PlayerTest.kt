@@ -1,5 +1,6 @@
 package tv.receivarr.app.core
 
+import androidx.media3.common.Player
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -52,6 +53,24 @@ class PlayerTest : AppTest() {
         waitFor { app.playback.state.value.replayFrom != null }
         app.playback.goLive()
         waitFor { app.playback.state.value.replayFrom == null }
+    }
+
+    @Test fun `the dot dragged back and returned to live leaves the stream alone`() {
+        signIn()
+        server.holding = "/live/" // a stream that neither plays nor fails
+        try {
+            tune("1")
+            fun opened() = server.requests.count { it.path.startsWith("/live/") }
+            waitFor("the stream") { opened() == 1 }
+            app.playback.seekBar(now, now)
+            app.playback.seekBar(now - 10_000, now)
+            waitFor("nothing more to do") { app.playback.state.value.channel != null }
+            assertEquals(Player.STATE_BUFFERING, app.playback.player.playbackState)
+            assertEquals(1, opened())
+        } finally {
+            server.holding = null
+        }
+        app.playback.stop()
     }
 
     @Test fun `a replay that breaks goes on from where it was, not from its start`() {

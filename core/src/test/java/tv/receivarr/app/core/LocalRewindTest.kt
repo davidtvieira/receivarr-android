@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.receivarr.app.core.player.LiveEdge
+import tv.receivarr.app.core.player.PauseLag
 import tv.receivarr.app.core.player.RewindHolder
 import tv.receivarr.app.core.player.keepMs
 import tv.receivarr.app.core.player.rewindBudgetBytes
@@ -95,7 +96,26 @@ class LocalRewindTest {
         assertEquals(LiveBadge.REPLAY, liveBadge(replaying = true, rewound = false, lagMs = 0))
     }
 
-    @Test fun `how far behind reads in seconds under a minute`() {
+    @Test fun `with local rewind off, a pause is what puts the viewer behind`() {
+        val lag = PauseLag()
+        assertEquals(0L, lag.look(0, false))
+        assertEquals(0L, lag.look(10_000, true))
+        assertEquals(30_000L, lag.look(40_000, true))
+        assertEquals(35_000L, lag.look(45_000, false))
+        assertEquals(35_000L, lag.look(90_000, false))
+        lag.caughtUp(5_000)
+        assertEquals(30_000L, lag.look(91_000, false))
+        assertEquals(30_000L, lag.look(92_000, true))
+        lag.caughtUp(5_000)
+        assertEquals(26_000L, lag.look(93_000, true))
+        lag.reset()
+        assertEquals(0L, lag.look(94_000, false))
+    }
+
+    @Test fun `how far behind reads in seconds under a minute, in hours from one`() {
+        assertEquals("−6 h", behindLabel(6 * 3_600_000L))
+        assertEquals("−1 h 5 min", behindLabel(65 * 60_000L))
+        assertEquals("−1 min", behindLabel(59_800))
         assertEquals("−30 s", behindLabel(30_200))
         assertEquals("−2 min", behindLabel(118_000))
     }

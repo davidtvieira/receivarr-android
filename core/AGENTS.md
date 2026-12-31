@@ -36,7 +36,7 @@ What an app passes in says how it differs:
 
 - `apkName`: the file to look for in a release (`receivarr-tv` or `receivarr-mobile`)
 - `companion`: `CompanionServer` from the `companion` module, or `null`
-- `splitAccessUnits`: on for TV, off on the phone, where hardware decoders fail with split fields
+- `splitAccessUnits`: on for TV, where channels that don't mark their pictures are read another way (`WholePictures.kt`); off on the phone, where hardware decoders fail with split fields
 
 To add a service, create it in `CoreContainer` and pass it what it needs through its constructor. Don't add global objects.
 
@@ -58,7 +58,7 @@ stateDiagram-v2
 
 Simple mode has no sign-in of its own. Signing out there removes the list and returns to Setup.
 
-**Opening is fast on purpose.** If there is a saved copy with channels and a guide that has not run out, the app opens on it immediately and asks the servers behind it. Only a first start shows progress. A slow or missing server must never keep someone from a working app.
+**Opening is fast on purpose.** If there is a saved copy with channels and a guide that has not run out, the app opens on it immediately and asks the servers behind it. The viewer's own data is opened from the device first too (`UserRepository.openSaved`), or Home would show itself as if there were no favourites. Only a first start shows progress. A slow or missing server must never keep someone from a working app.
 
 **Only a real refusal signs out.** "Wrong login" ends the session. A timeout, a 500 or a missing network does not.
 
@@ -99,7 +99,7 @@ In Simple mode the viewer enters an Xtream login or an M3U link. A `get.php` lin
 
 ### HTTP
 
-`net/Http.kt` has the only OkHttp client. API calls, pictures and video all go through it, so there is one place that decides the route (see [Tailscale](#tailscale)). Don't create another client: its traffic would skip Tailscale.
+`net/Http.kt` has the only OkHttp client. API calls, pictures and video all go through it, so there is one place that decides the route (see [Tailscale](#tailscale)). Don't create another client: its traffic would skip Tailscale. It also writes the `User-Agent` the viewer chose (`net/Agent.kt`) on every request.
 
 A failed answer is an `HttpException` with a `code`. `data/ErrorText.kt` turns errors into words, with the same texts as the web app.
 
@@ -191,7 +191,7 @@ The bar, buttons and labels are the same. Going forward to the newest point retu
 
 ### Other files
 
-`PlayerFactory.kt` builds players (buffers, decoder, transport stream options). `SmoothVideoRenderer.kt` evens out frame times that some TV decoders bunch together. `FrameRateMeter.kt` measures the real frame rate for automatic frame rate. `LiveSkip.kt` jumps forward inside what is already downloaded.
+`PlayerFactory.kt` builds players (buffers, decoder, transport stream options). `WholePictures.kt` looks whether a channel marks where its pictures start, so that TV decoders get whole pictures: never set `FLAG_DETECT_ACCESS_UNITS` for every channel, it cuts marked ones into pieces and the picture freezes in busy scenes. `SmoothVideoRenderer.kt` evens out frame times that some TV decoders bunch together. `FrameRateMeter.kt` measures the real frame rate for automatic frame rate. `LiveSkip.kt` jumps forward inside what is already downloaded.
 
 ## Recordings
 
@@ -229,7 +229,9 @@ After a change in `tailscale/go`, run `go test ./...` there, then `build.sh`, th
 | `ui/Motion.kt` | One duration (300 ms) and one curve. Use `motion()` |
 | `ui/Palette.kt` | Every colour. Never pure white or black |
 | `ui/SaveBar.kt` | The one Discard / Save bar |
-| `ui/Spinner.kt` | The one loading animation. There is no "Loading…" text |
+| `ui/Spinner.kt` | The one loading animation |
+| `ui/LoadingText.kt` | What is being loaded, in words, only on the screen the app opens with (`SessionManager.step`). Everywhere else the spinner is alone |
+| `ui/RewindTrack.kt` | The rewind bar: watched in the accent, up to live in a softer accent, still to come in grey |
 | `data/Toasts.kt` | One message at a time. A warning or error is never replaced by a plain confirmation |
 
 On/off settings are switches, never a pair of buttons.

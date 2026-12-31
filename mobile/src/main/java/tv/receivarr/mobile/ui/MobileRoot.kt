@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.size
 import tv.receivarr.app.core.ui.LoadingBar
+import tv.receivarr.app.core.ui.LoadingText
 import kotlinx.coroutines.delay
 import tv.receivarr.app.core.CoreContainer
 import tv.receivarr.app.core.data.Stage
@@ -70,6 +71,7 @@ private fun Root(container: CoreContainer) {
                     val progress by container.session.progress.collectAsStateWithLifecycle()
                     val bar by animateFloatAsState(progress, motion(), label = "progress")
                     LoadingBar({ bar }, Theme.colors.accent, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f), Modifier.size(200.dp, 4.dp))
+                    LoadingText(container.session.step, MaterialTheme.typography.bodyMedium.copy(color = Theme.colors.muted))
                 }
                 Stage.Setup -> SetupScreen(container)
                 Stage.SignIn -> SignInScreen(container)

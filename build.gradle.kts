@@ -18,8 +18,9 @@ subprojects {
         }.standardOutput.asText.map { it.trim() }
         // The release key stays outside the repository: the build reads it from the environment.
         val keystore = providers.environmentVariable("RECEIVARR_KEYSTORE").orNull
-        // The Dev app: every release build made without the key, and those of dev.yml, which are signed with it.
-        val dev = keystore == null || providers.environmentVariable("RECEIVARR_DEV").orNull == "true"
+        // The Local app: every release build made without the key. The Dev app: those of dev.yml, signed with it.
+        val local = keystore == null
+        val dev = !local && providers.environmentVariable("RECEIVARR_DEV").orNull == "true"
 
         val commits = git("rev-list", "--count", "HEAD").getOrElse("").toIntOrNull() ?: 0
 
@@ -76,20 +77,23 @@ subprojects {
                     proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
                     // Without the release key (a build at home) it is signed with the debug key.
                     signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
-                    // And it is the "Dev" app (own package, name and a blue logo), so it installs
-                    // beside the published one.
-                    if (dev) {
+                    // Local and Dev have a package and a name of their own: they install beside the
+                    // published app and beside each other (signed with different keys, they couldn't share one).
+                    if (local) {
+                        applicationIdSuffix = ".local"
+                        versionNameSuffix = "-local.$commits"
+                    } else if (dev) {
                         applicationIdSuffix = ".dev"
                         versionNameSuffix = "-dev.$commits" // 0.1.1-dev.4, as on its GitHub page
                     }
                 }
             }
-            // The logo and the TV banner in blue, on every build that is not the published app.
-            val blueLogo = listOf("../core/src/dev/res", "src/blue/res")
-            if (dev) sourceSets.getByName("release").res.directories.apply {
+            // The logo and the TV banner in blue, on what is built at home: Local and debug.
+            val blueLogo = listOf("../core/src/blue/res", "src/blue/res")
+            if (local || dev) sourceSets.getByName("release").res.directories.apply {
                 clear()
-                add("src/dev/res")
-                addAll(blueLogo)
+                add(if (local) "src/local/res" else "src/dev/res")
+                if (local) addAll(blueLogo)
             }
             sourceSets.getByName("debug").res.directories.addAll(blueLogo)
             compileOptions {

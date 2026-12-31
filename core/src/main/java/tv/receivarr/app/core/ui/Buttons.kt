@@ -56,7 +56,7 @@ import androidx.compose.ui.zIndex
 
 // --- The buttons of the TV and phone apps -----------------------------------------------
 // Both apps use these and no others (the checkButtons build check refuses the Material ones).
-// Every button has an icon. Pick by what it does:
+// Every button has an icon, but the player's "Back to live", as on the web. Pick by what it does:
 //   ActionButton    any normal action, even several side by side (Watch and Record): the accent.
 //   SecondaryButton a minor extra next to the actions (More info, Show more): a faint grey tint.
 //   DangerButton    deletes or stops something (Delete, Stop / Cancel recording, Sign out, Clear): red.
@@ -98,7 +98,7 @@ fun ActionButton(text: String, onClick: () -> Unit, icon: ImageVector, modifier:
     PillButton(text, onClick, icon, modifier, ButtonKind.ACTION, enabled, loading)
 
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, icon: ImageVector, modifier: Modifier = Modifier, enabled: Boolean = true, loading: Boolean = false) =
+fun SecondaryButton(text: String, onClick: () -> Unit, icon: ImageVector?, modifier: Modifier = Modifier, enabled: Boolean = true, loading: Boolean = false) =
     PillButton(text, onClick, icon, modifier, ButtonKind.SECONDARY, enabled, loading)
 
 @Composable
@@ -121,7 +121,7 @@ fun CancelButton(text: String, onClick: () -> Unit, icon: ImageVector, modifier:
  */
 @Composable
 fun PillButton(
-    text: String, onClick: () -> Unit, icon: ImageVector, modifier: Modifier = Modifier,
+    text: String, onClick: () -> Unit, icon: ImageVector?, modifier: Modifier = Modifier,
     kind: ButtonKind = ButtonKind.ACTION, enabled: Boolean = true, loading: Boolean = false,
 ) {
     val c = LocalColors.current
@@ -152,7 +152,7 @@ fun PillButton(
             .padding(horizontal = m.sidePadding, vertical = m.topPadding),
         Arrangement.spacedBy(m.gap, if (m.remote) Alignment.Start else Alignment.CenterHorizontally), Alignment.CenterVertically,
     ) {
-        if (loading) Spinner(content, m.icon) else Glyph(icon, null, m.icon, content)
+        if (loading) Spinner(content, m.icon) else if (icon != null) Glyph(icon, null, m.icon, content)
         BasicText(text, Modifier.weight(1f, fill = false), m.text.copy(color = content))
     }
 }

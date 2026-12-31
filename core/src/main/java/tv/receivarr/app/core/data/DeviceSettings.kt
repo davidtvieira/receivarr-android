@@ -17,6 +17,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.coroutines.flow.map
 import tv.receivarr.app.core.model.Credentials
+import tv.receivarr.app.core.net.Agent
+import tv.receivarr.app.core.net.AgentKind
 
 private val Context.store by preferencesDataStore("device")
 
@@ -88,6 +90,9 @@ class DeviceSettings(private val context: Context) {
         val pinTries = stringPreferencesKey("parental_tries")
         val locked = stringPreferencesKey("locked_channels")
         val syncedOf = stringPreferencesKey("synced_of")
+        val agent = stringPreferencesKey("user_agent")
+        val agentCustom = stringPreferencesKey("user_agent_custom")
+        val seenNews = stringPreferencesKey("seen_news")
     }
 
     /** The part of [SyncedSettings] kept here; what was never picked is left out. */
@@ -186,6 +191,21 @@ class DeviceSettings(private val context: Context) {
     }
 
     suspend fun saveVideoDecoder(d: VideoDecoder) = context.store.edit { it[Keys.decoder] = d.name }
+
+    /** Who the app says it is to servers; on this device only. */
+    val agent: Flow<Agent> = context.store.data.map { p ->
+        Agent(AgentKind.entries.firstOrNull { it.name == p[Keys.agent] } ?: AgentKind.RECEIVARR, p[Keys.agentCustom].orEmpty())
+    }
+
+    suspend fun saveAgent(a: Agent) = context.store.edit {
+        it[Keys.agent] = a.kind.name
+        it[Keys.agentCustom] = a.custom
+    }
+
+    /** The last "What's new" this device was shown (or was new enough to skip). */
+    val seenNews: Flow<String?> = context.store.data.map { it[Keys.seenNews] }
+
+    suspend fun saveSeenNews(version: String) = context.store.edit { it[Keys.seenNews] = version }
 
     /** Sleep timer: minutes without a key press in the player before it asks and then stops; 0 = off. */
     val sleepMinutes: Flow<Int> = context.store.data.map { it[Keys.sleepMin] ?: 0 }

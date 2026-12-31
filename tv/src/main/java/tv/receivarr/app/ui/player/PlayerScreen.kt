@@ -19,6 +19,8 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -149,10 +151,11 @@ fun PlayerScreen(onClose: () -> Unit) {
     ) {
         MultiviewScreens(multiview, mv, state.channel, userData.pictureSize)
 
-        // A little above the middle.
-        StatusLayer(state.status, onRetry = playback::retryNow, retryButton, Modifier.align(Alignment.Center).offset(y = (-80).px))
-
         val bannerShown = ui.overlay && !ui.panel
+        // In the middle; with the banner up, a little higher, clear of it.
+        val raised by animateDpAsState(if (bannerShown) (-80).px else 0.px, motion(), label = "status")
+        StatusLayer(state.status, onRetry = playback::retryNow, retryButton, Modifier.align(Alignment.Center).offset { IntOffset(0, raised.roundToPx()) })
+
         AnimatedVisibility(bannerShown, Modifier.align(Alignment.TopEnd).padding(48.px), enter = fadeIn(motion()), exit = fadeOut(motion())) {
             Clock(backed = true)
         }

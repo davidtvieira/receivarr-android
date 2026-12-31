@@ -137,6 +137,10 @@ object Http {
      */
     @Volatile var authorise: ((String) -> String?)? = null
 
+    /** Settings' User agent, and the version it says when that is the app itself. */
+    @Volatile var agent = Agent()
+    @Volatile var version = ""
+
     val client: OkHttpClient = OkHttpClient.Builder()
         .proxySelector(route)
         .socketFactory(sockets)
@@ -151,7 +155,12 @@ object Http {
         .addInterceptor { chain ->
             val req = chain.request()
             val token = if (req.header("Authorization") == null) authorise?.invoke(req.url.toString()) else null
-            chain.proceed(if (token != null) req.newBuilder().header("Authorization", "Bearer $token").build() else req)
+            chain.proceed(
+                req.newBuilder().apply {
+                    if (token != null) header("Authorization", "Bearer $token")
+                    if (req.header("User-Agent") == null) header("User-Agent", agent.header(version))
+                }.build(),
+            )
         }
         .connectTimeout(5, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)

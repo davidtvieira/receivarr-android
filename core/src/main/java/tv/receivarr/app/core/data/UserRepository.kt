@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import tv.receivarr.app.core.model.Credentials
 import tv.receivarr.app.core.model.Profile
 import tv.receivarr.app.core.companion.CompanionClient
@@ -39,6 +40,13 @@ class UserRepository(private val store: UserStore, private val settings: DeviceS
         .stateIn(scope, SharingStarted.Eagerly, UserData())
 
     val profile: Profile get() = data.value.profile
+
+    /** [c]'s data as this device has it, there when this returns: for opening the app before any server has answered. */
+    suspend fun openSaved(c: Credentials) {
+        user.value = c.username
+        val saved = store.data(c.username).first()
+        withTimeoutOrNull(1_000) { data.first { it == saved } }
+    }
 
     /** Switches to [c]'s data and, with a companion server, takes over the synced settings. */
     suspend fun open(c: Credentials, companion: CompanionClient?) {

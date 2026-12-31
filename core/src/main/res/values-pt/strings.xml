@@ -14,6 +14,7 @@
     <string name="err_503">Servidor indisponível</string>
     <string name="err_offline">Sem ligação</string>
     <string name="passwords_no_answer">Sem resposta, tente daqui a 1 min</string>
+    <string name="player_recovering">A recuperar a imagem…</string>
     <string name="player_failed">Este canal não pode ser reproduzido agora.</string>
     <string name="player_limit">Sem transmissão livre (%1$d/%2$d)</string>
     <string name="player_provider_full">Provedor sem transmissões livres</string>
@@ -197,7 +198,7 @@
     <string name="settings_updated_never">Ainda não foi buscado.</string>
     <string name="settings_updated_at">Guia atualizado em %1$s.</string>
     <string name="settings_refresh_now">Atualizar agora</string>
-    <string name="go_live">Direto</string>
+    <string name="go_live">Voltar ao direto</string>
     <string name="settings_player">Leitor</string>
     <string name="unit_seconds">%1$d s</string>
     <string name="unit_minutes">%1$d min</string>
@@ -392,7 +393,7 @@
     <string name="local_rewind">Recuo local</string>
     <string name="local_rewind_note">Guarda os últimos minutos da emissão neste dispositivo, para recuar em qualquer canal. Com débitos altos guarda menos.</string>
     <string name="local_rewind_off">Desligado</string>
-    <string name="pill_rewound">Recuado</string>
+    <string name="pill_rewound">DIFERIDO</string>
     <string name="crash_title">Relatório de erro</string>
     <string name="crash_notice">A app falhou. Relatório em Definições, Acerca</string>
     <string name="crash_desc">O que correu mal da última vez, para enviar ao programador. Credenciais e endereços são ocultados.</string>
@@ -439,4 +440,40 @@
     <string name="setup_step_server">O seu servidor</string>
     <string name="setup_next">Seguinte</string>
     <string name="setup_skip">Saltar</string>
+    <string name="loading_tailscale">A ligar ao Tailscale…</string>
+    <string name="loading_sign_in">A iniciar sessão…</string>
+    <string name="loading_channels">A carregar os canais…</string>
+    <string name="loading_guide">A carregar o guia…</string>
+    <string name="loading_logos">A carregar os logótipos…</string>
+    <string name="fav_cats_missing">Não está no guia agora</string>
+    <string name="unused_cats_title">Categorias sem uso</string>
+    <string name="unused_cats_none">Todas as suas categorias favoritas estão no guia</string>
+    <string name="unused_cats_some">Categorias favoritas que não estão no guia agora: %1$d</string>
+    <string name="unused_cats_clear">Limpar sem uso</string>
+    <string name="unused_cats_ask">Limpar categorias sem uso</string>
+    <string name="unused_cats_message">Estas saem das suas favoritas, as outras ficam: %1$s</string>
+    <string name="unused_cats_cleared">Categorias sem uso limpas</string>
+    <string name="settings_agent_title">User agent</string>
+    <string name="settings_agent_desc">Como a app se apresenta aos servidores. Mude só se um fornecedor a recusar</string>
+    <string name="agent_custom">Personalizado</string>
+    <string name="whats_new">Novidades</string>
+    <string name="whats_new_title">Novidades da versão %1$s</string>
+    <string name="whats_new_desc">O que mudou nesta versão</string>
+    <string name="whats_new_show">Ver</string>
+    <!-- About WhatsNew.VERSION: written again, with it, for each release. -->
+    <string-array name="whats_new_tv">
+        <item>Os grandes planos e as cenas com muito movimento já não param nos canais em 1080i.</item>
+        <item>O Início abre logo com os seus favoritos.</item>
+        <item>A barra de recuo mostra a que distância está do direto.</item>
+        <item>As categorias favoritas que não estão no guia ficam cinzentas em vez de desaparecerem, e pode limpá-las nas Definições.</item>
+        <item>A app pode apresentar-se aos servidores como outro leitor: Definições, Leitor, User agent.</item>
+    </string-array>
+    <string-array name="whats_new_mobile">
+        <item>Um novo cartão do leitor nas notificações: o programa e a sua imagem, e o canal anterior e o seguinte.</item>
+        <item>A imagem volta sozinha quando regressa à app.</item>
+        <item>O Início abre logo com os seus favoritos.</item>
+        <item>A bola segue o dedo na barra de recuo, que mostra a que distância está do direto.</item>
+        <item>As categorias favoritas que não estão no guia ficam cinzentas, e pode limpá-las nas Definições.</item>
+        <item>A app pode apresentar-se aos servidores como outro leitor: Definições, Leitor, User agent.</item>
+    </string-array>
 </resources>

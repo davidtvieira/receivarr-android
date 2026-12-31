@@ -9,6 +9,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
+
+	"tailscale.com/ipn/ipnstate"
 )
 
 const password = "Basic YXBwOng=" // app:x
@@ -131,5 +133,20 @@ func TestInterfacesAsAndroidListsThem(t *testing.T) {
 	}
 	if got[0].Flags&net.FlagLoopback == 0 || got[2].Flags&net.FlagUp != 0 {
 		t.Errorf("flags %v %v", got[0].Flags, got[2].Flags)
+	}
+}
+
+func TestNodeName(t *testing.T) {
+	for _, c := range []struct {
+		self *ipnstate.PeerStatus
+		want string
+	}{
+		{nil, ""},
+		{&ipnstate.PeerStatus{HostName: "receivarr-tv", DNSName: "receivarr-tv-1.example.ts.net."}, "receivarr-tv-1"},
+		{&ipnstate.PeerStatus{HostName: "receivarr-tv"}, "receivarr-tv"},
+	} {
+		if got := nodeName(c.self); got != c.want {
+			t.Errorf("nodeName(%v) = %q, want %q", c.self, got, c.want)
+		}
 	}
 }

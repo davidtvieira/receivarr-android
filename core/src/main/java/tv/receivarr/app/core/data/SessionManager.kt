@@ -3,6 +3,7 @@ package tv.receivarr.app.core.data
 import tv.receivarr.core.R
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -36,6 +37,8 @@ import tv.receivarr.app.core.net.LoginError
 import tv.receivarr.app.core.net.M3uSource
 import tv.receivarr.app.core.net.PublicIp
 import tv.receivarr.app.core.thumbnail.KeptPictures
+import tv.receivarr.app.core.ui.LoadingStep
+import tv.receivarr.app.core.net.Http
 
 /** Where the app is in its start-up flow. */
 sealed interface Stage {
@@ -66,6 +69,10 @@ class SessionManager(
 ) {
     private val _stage = MutableStateFlow<Stage>(Stage.Starting)
     val stage: StateFlow<Stage> = _stage.asStateFlow()
+
+    private val _step = MutableStateFlow<LoadingStep?>(null)
+    /** What the opening screen says it is doing; null while there is nothing to say. */
+    val step: StateFlow<LoadingStep?> = _step.asStateFlow()
 
     private val _progress = MutableStateFlow(0f)
     /** How far the loading screen is, 0 to 1: a step each for the server, channels and guide, then logo by logo. */
@@ -126,6 +133,8 @@ class SessionManager(
     private var started = false
 
     private suspend fun begin() {
+        // Before the first request.
+        Http.agent = settings.agent.first()
         val s = settings.servers.first() ?: return run { _stage.value = Stage.Setup }
         // Saved by a version where the companion stood in for Dispatcharr: Dispatcharr's own address is asked for again.
         if (s.companion != null && s.companion == s.dispatcharr) return openSetup()
@@ -192,6 +201,8 @@ class SessionManager(
     fun removeConnection() = leave(forgetServers = true)
 
     private fun leave(forgetServers: Boolean) = scope.launch {
+        // The login can turn out wrong while the app is still opening.
+        loading?.cancel()
         jobs?.cancel()
         settings.saveCredentials(null)
         settings.forgetSearches()
@@ -271,7 +282,10 @@ class SessionManager(
      */
     private suspend fun enter(c: Credentials, atStart: Boolean = false) {
         loading?.cancel()
-        loading = scope.launch { load(c, atStart) }.also { it.join() }
+        // Kept before it is waited for, or nothing could stop it.
+        val job = scope.launch { load(c, atStart) }
+        loading = job
+        job.join()
     }
 
     private suspend fun load(c: Credentials, atStart: Boolean) {
@@ -279,6 +293,7 @@ class SessionManager(
         jobs?.cancel()
         credentials = c
         _progress.value = 0f
+        _step.value = null
         _stage.value = Stage.Starting
 
         tv.loadCache(c.username, servers?.let { "${it.source}|${it.dispatcharr}" }.orEmpty())
@@ -286,17 +301,39 @@ class SessionManager(
         configRead = false
         // Dispatcharr mode: the defaults, not what a companion said before a mode switch.
         if (api == null) _config.value = ServerConfig()
-        // Starting the app with a saved copy opens on it at once, and everything that asks a server
-        // happens behind it; signing in or changing mode still loads first. A playlist also needs its
+        // Starting the app with a saved copy opens on it, and the channels and the guide are fetched
+        // behind it; signing in or changing mode still loads first. A playlist also needs its
         // own copy: stream addresses come from there.
         val saved = atStart && tv.canOpenFromCache() && (source as? M3uSource)?.openCopy() != false
-        if (!saved) firstLoad(c)
+        // The viewer's own favourites with it: Home would first show itself as if there were none.
+        if (saved) user.openSaved(c)
+
+        val work = Job(scope.coroutineContext[Job]).also { jobs = it }
+        val session = CompletableDeferred<Unit>()
+        val direct = CompletableDeferred<Unit>()
+        val connecting = if (saved) scope.launch(work) { connect(c) } else null
+        val account = scope.launch(work) { if (_account.value == null) refreshAccount() }
+        scope.launch(work) { keepSession(c) { session.complete(Unit) } }
+        scope.launch(work) { keepDirect { direct.complete(Unit) } }
+
+        if (saved) {
+            _progress.value = 0.5f
+            _step.value = LoadingStep.SIGN_IN
+        } else firstLoad(c)
+        // Who this is and what they may do comes first, or pages (Recordings) would turn up once the app is
+        // open. Servers that are slow or away don't keep it closed.
+        withTimeoutOrNull(KNOW_LIMIT) {
+            connecting?.join()
+            account.join()
+            session.await()
+            if (_session.value == null) direct.await()
+            learnAccess()
+        }
         _progress.value = 1f
         _stage.value = Stage.Ready
 
-        jobs = scope.launch {
+        scope.launch(work) {
             val hours = refreshHours().stateIn(this)
-            val connecting = if (saved) launch { connect(c) } else null
             // Fetches what is past the refresh interval, straight away if it already is.
             launch {
                 connecting?.join()
@@ -309,18 +346,15 @@ class SessionManager(
                     .collectLatest { cachePictures(it) }
             }
             launch { hours.collect { tv.reschedule() } }
-            launch { keepSession(c) }
             launch {
                 connecting?.join()
                 retryConfig()
             }
-            launch { keepDirect() }
             // Catch-up off for this account: hidden everywhere, as if no channel had it.
             launch {
                 combine(_session, _direct) { a, b -> (a ?: b)?.account?.catchup ?: true }
                     .collect { tv.setCatchupAllowed(it) }
             }
-            launch { if (_account.value == null) refreshAccount() }
         }
     }
 
@@ -339,12 +373,15 @@ class SessionManager(
     /** Nothing saved, or a guide that has run out: the loading screen stays until both are in. */
     private suspend fun firstLoad(c: Credentials) {
         _progress.value = 0.1f
+        _step.value = LoadingStep.SIGN_IN
         connect(c)
         _progress.value = 0.2f
+        _step.value = LoadingStep.CHANNELS
         // A source that fails or never answers doesn't keep the app closed.
-        val fetched = withTimeoutOrNull(LOAD_LIMIT) { tv.refreshDue(source, c, refreshHours().first(), _config.value, onStep = { _progress.value = it }) }
+        val fetched = withTimeoutOrNull(LOAD_LIMIT) { tv.refreshDue(source, c, refreshHours().first(), _config.value, onStep = { _progress.value = it; _step.value = LoadingStep.GUIDE }) }
         // Then the logos too; slow ones carry on loading once the app is open.
         _progress.value = LOGOS_FROM
+        _step.value = LoadingStep.LOGOS
         if (fetched != false) withTimeoutOrNull(LOGO_LIMIT) {
             preloadLogos(tv.data.value.channels.mapNotNull { it.icon }) { _progress.value = LOGOS_FROM + it * (1 - LOGOS_FROM) }
         }
@@ -399,24 +436,27 @@ class SessionManager(
         tv.refreshNow()
     }
 
-    /** Opens a companion session; while Dispatcharr rate-limits, asks again every 10 s. */
-    private suspend fun keepSession(c: Credentials) {
-        val api = companion ?: return
+    /** Opens a companion session; while Dispatcharr rate-limits, asks again every 10 s. [answered]: there is one, or there won't be for now. */
+    private suspend fun keepSession(c: Credentials, answered: () -> Unit) {
+        val api = companion ?: return answered()
         var wait = RETRY_MS
         while (true) {
             when (val r = runCatching { api.session(c) }.getOrNull()) {
                 is SessionResult.Ok -> {
                     // The companion may still hold a login from before the password was changed.
                     if (_passwordsDiffer.value) {
+                        answered()
                         _passwordsDiffer.first { !it }
                         continue
                     }
                     _session.value = r.session
+                    answered()
                     wait = RETRY_MS
                     delay(SESSION_RENEW_MS)
                 }
                 is SessionResult.RetryLater -> delay(10_000)
                 else -> {
+                    answered()
                     // While the passwords differ the companion is refused too: not asked until they are the same.
                     if (_passwordsDiffer.value) _passwordsDiffer.first { !it } else delay(wait)
                     wait = minOf(wait * 2, 60_000)
@@ -426,9 +466,10 @@ class SessionManager(
     }
 
     /** Account details and the public IP, from Dispatcharr; again every 10 min (30 s while it has no IP yet). */
-    private suspend fun keepDirect() {
+    private suspend fun keepDirect(answered: () -> Unit) {
         while (true) {
             refreshDirect()
+            answered()
             // Refused: never again by itself, only by [refreshEverything].
             if (_passwordsDiffer.value) _passwordsDiffer.first { !it }
             delay(if (_publicIp.value != null) 600_000 else 30_000)
@@ -440,6 +481,9 @@ class SessionManager(
      * by the app: see [RecordingsRepository.uncountedStreams]).
      */
     var recordingStreams: () -> Int = { 0 }
+
+    /** Works out what the viewer may do with recordings (set by the app: [RecordingsRepository.updateAccess]). */
+    var learnAccess: suspend () -> Unit = {}
 
     /** Streams in use: Dispatcharr's count plus this account's recordings running now. */
     fun streamsInUse(acc: XtreamAccount): Int = acc.activeConnections + recordingStreams()
@@ -497,6 +541,7 @@ class SessionManager(
     private companion object {
         const val RETRY_MS = 5_000L
         private const val LOAD_LIMIT = 90_000L
+        const val KNOW_LIMIT = 10_000L
         const val LOGO_LIMIT = 30_000L
         const val LOGOS_FROM = 0.7f
         const val SESSION_RENEW_MS = 11 * 3_600_000L // tokens last 12 h

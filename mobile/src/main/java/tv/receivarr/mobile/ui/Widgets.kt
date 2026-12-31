@@ -78,7 +78,9 @@ fun Group(content: @Composable () -> Unit) {
 
 /** A name with a description under it and a control at the right. */
 @Composable
-fun SettingRow(title: String, description: String = "", onClick: (() -> Unit)? = null, control: @Composable () -> Unit = {}) {
+fun SettingRow(
+    title: String, description: String = "", onClick: (() -> Unit)? = null, details: (@Composable () -> Unit)? = null, control: @Composable () -> Unit = {},
+) {
     Row(
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -87,6 +89,7 @@ fun SettingRow(title: String, description: String = "", onClick: (() -> Unit)? =
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             if (description.isNotEmpty()) Text(description, style = MaterialTheme.typography.bodySmall, color = Theme.colors.muted)
+            details?.invoke()
         }
         control()
     }

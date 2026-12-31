@@ -1,5 +1,7 @@
 package tv.receivarr.app.core.ui
 
+import tv.receivarr.app.core.net.AgentKind
+import androidx.annotation.StringRes
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.graphics.Color
 import tv.receivarr.app.core.data.VideoDecoder
@@ -75,4 +77,12 @@ fun levelLabel(level: Int) = when {
 fun decoderLabel(d: VideoDecoder) = when (d) {
     VideoDecoder.HARDWARE -> R.string.decoder_hardware
     VideoDecoder.SOFTWARE -> R.string.decoder_software
+}
+
+@StringRes
+fun agentLabel(k: AgentKind): Int = when (k) {
+    AgentKind.RECEIVARR -> R.string.agent_receivarr
+    AgentKind.VLC -> R.string.agent_vlc
+    AgentKind.FIREFOX -> R.string.agent_firefox
+    AgentKind.CUSTOM -> R.string.agent_custom
 }

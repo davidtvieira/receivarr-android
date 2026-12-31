@@ -6,6 +6,15 @@ import tv.receivarr.app.core.data.VideoDecoder
 import tv.receivarr.app.core.ui.bufferLabel
 import tv.receivarr.core.R as CoreR
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import tv.receivarr.app.core.net.Agent
+import tv.receivarr.app.core.net.AgentKind
+import tv.receivarr.app.core.ui.agentLabel
+import tv.receivarr.app.ui.components.TvTextField
+import tv.receivarr.app.ui.theme.px
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -83,6 +92,20 @@ internal fun PlayerSection() {
             stringResource(if (canPip) CoreR.string.settings_pip_desc else CoreR.string.settings_pip_unsupported),
             pip && canPip, { on -> draft.pick("pip", savedPip, on) { settings.savePip(it) } },
             enabled = canPip,
+        )
+        SettingDivider()
+        val savedAgent by settings.agent.collectAsState(Agent())
+        val agent = draft.shown("agent", savedAgent)
+        fun set(a: Agent) = draft.pick("agent", savedAgent, a) { settings.saveAgent(it) }
+        ChoiceSetting(
+            stringResource(CoreR.string.settings_agent_title), stringResource(CoreR.string.settings_agent_desc),
+            value = agent.kind, options = AgentKind.entries.toList(),
+            label = { stringResource(agentLabel(it)) }, onSelect = { set(agent.copy(kind = it)) },
+        )
+        if (agent.kind == AgentKind.CUSTOM) TvTextField(
+            value = agent.custom, onValueChange = { set(agent.copy(custom = it)) }, label = "",
+            placeholder = Agent().header(container.updates.version), imeAction = ImeAction.Done,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 20.px),
         )
     }
 }

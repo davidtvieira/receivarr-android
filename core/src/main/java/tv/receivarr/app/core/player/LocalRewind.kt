@@ -13,6 +13,7 @@ import androidx.media3.exoplayer.source.WrappingMediaSource
 import androidx.media3.exoplayer.trackselection.ExoTrackSelection
 import androidx.media3.exoplayer.upstream.Allocator
 import java.util.concurrent.atomic.AtomicLong
+import tv.receivarr.app.core.ui.durationLabel
 
 /*
  * Local rewind: the last minutes of the live stream, kept in memory as they arrive, to go back on
@@ -86,6 +87,29 @@ class LiveEdge {
         lastTime = Long.MIN_VALUE
         marginMs = 0
         lagMs = 0
+    }
+}
+
+/** The same with local rewind off: pausing is all that leaves live then, and the stream goes on from where it was. */
+class PauseLag {
+    private var before = 0L
+    private var since: Long? = null
+
+    /** How far behind live at [now], [paused] or playing. */
+    fun look(now: Long, paused: Boolean): Long {
+        val from = since
+        if (paused && from == null) since = now
+        if (!paused && from != null) { before += now - from; since = null }
+        val lag = before + (since?.let { now - it } ?: 0)
+        return if (lag < 2_000) 0 else lag
+    }
+
+    /** The picture was moved [ms] towards live. */
+    fun caughtUp(ms: Long) { before -= ms }
+
+    fun reset() {
+        before = 0
+        since = null
     }
 }
 
@@ -166,8 +190,8 @@ fun liveBadge(replaying: Boolean, rewound: Boolean, lagMs: Long): LiveBadge = wh
     else -> LiveBadge.LIVE
 }
 
-/** "−30 s", "−2 min". */
-fun behindLabel(ms: Long): String = if (ms < 60_000) "−${(ms + 500) / 1_000} s" else "−${(ms + 30_000) / 60_000} min"
+/** "−30 s", "−2 min", "−6 h 5 min". */
+fun behindLabel(ms: Long): String = if (ms < 59_500) "−${(ms + 500) / 1_000} s" else "−" + durationLabel(ms + 30_000)
 
 /** What a press of rewind or forward does with local rewind on. */
 sealed interface Skip {
