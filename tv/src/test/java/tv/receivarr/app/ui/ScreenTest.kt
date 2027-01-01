@@ -1,5 +1,9 @@
 package tv.receivarr.app.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import tv.receivarr.app.core.model.Programme
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsOff
@@ -180,6 +184,24 @@ class ScreenTest : AppTest() {
         see("About Live Derby")
         click("Watch")
         waitFor("Watch") { watched }
+    }
+
+    @Test fun `a programme that isn't on now can open its channel, unless that is already on`() {
+        signIn()
+        val now = System.currentTimeMillis()
+        fun at(start: Long) = Airing(channel("1"), Programme(now + start, now + start + 1_800_000, "Another Derby"))
+        var shown by mutableStateOf(at(3_600_000))
+        var onLive by mutableStateOf(false)
+        var watched = 0
+        show { ProgrammeDialog(shown, catchup = false, onWatch = { watched++ }, onReplay = {}, onDismiss = {}, onLive = onLive) }
+        click("Watch channel")
+        waitFor("the channel") { watched == 1 }
+        shown = at(-7_200_000) // over, with nothing to replay
+        see("Catch-up is turned off")
+        click("Watch channel")
+        waitFor("the channel") { watched == 2 }
+        onLive = true
+        waitFor("no button") { compose.mainClock.advanceTimeBy(200); compose.onAllNodesWithText("Watch channel").fetchSemanticsNodes().isEmpty() }
     }
 
     @Test fun `About names the versions`() {

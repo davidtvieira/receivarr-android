@@ -57,18 +57,16 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
 import android.view.SurfaceView
-import android.view.View
 import tv.receivarr.app.core.CoreContainer
 import tv.receivarr.app.core.data.PictureSize
 import tv.receivarr.app.core.player.MultiviewState
 import tv.receivarr.app.core.player.MvLayout
 import tv.receivarr.app.core.player.PlaybackState
-import tv.receivarr.app.core.player.resizeMode
 import tv.receivarr.core.R as CoreR
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
-private fun Video(player: Player?, size: PictureSize, onTop: Boolean = false, modifier: Modifier = Modifier.fillMaxSize()) =
+private fun Video(player: Player?, size: PictureSize, onTop: Boolean = false, pinch: PicturePinch? = null, modifier: Modifier = Modifier.fillMaxSize()) =
     AndroidView(
         factory = {
             PlayerView(it).apply {
@@ -76,10 +74,14 @@ private fun Video(player: Player?, size: PictureSize, onTop: Boolean = false, mo
                 keepScreenOn = true
                 // A small screen drawn over a full one (Multiview's picture-in-picture).
                 if (onTop) (videoSurfaceView as? SurfaceView)?.setZOrderMediaOverlay(true)
+                pinch?.view = this
             }
         },
-        update = { it.show(player); it.resize(size.resizeMode) },
-        onRelease = { it.player = null },
+        update = { it.show(player); it.resize(size) },
+        onRelease = {
+            it.player = null
+            if (pinch?.view === it) pinch.view = null
+        },
         modifier = modifier,
     )
 
@@ -92,43 +94,18 @@ private fun PlayerView.show(next: Player?) {
     setKeepContentOnPlayerReset(false)
 }
 
-private const val RESIZE_MS = 250L
-
-/**
- * A new picture size (a pinch, or the button), growing or shrinking into place: the surface is laid
- * out at its new size at once, drawn at the old one and eased from there.
- */
-@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-private fun PlayerView.resize(mode: Int) {
-    if (resizeMode == mode) return
-    val surface = videoSurfaceView
-    val width = surface?.width ?: 0
-    val height = surface?.height ?: 0
-    resizeMode = mode
-    if (surface == null || width == 0 || height == 0) return
-    surface.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
-        override fun onLayoutChange(v: View, left: Int, top: Int, right: Int, bottom: Int, oldLeft: Int, oldTop: Int, oldRight: Int, oldBottom: Int) {
-            v.removeOnLayoutChangeListener(this)
-            if (right - left == 0 || bottom - top == 0) return
-            v.scaleX = width.toFloat() / (right - left)
-            v.scaleY = height.toFloat() / (bottom - top)
-            v.animate().scaleX(1f).scaleY(1f).setDuration(RESIZE_MS).start()
-        }
-    })
-}
-
 /** The video, or Multiview's screens: each has its own sound button, as on the web. */
 
 @Composable
 internal fun Screens(
     container: CoreContainer, mv: MultiviewState, state: PlaybackState, size: PictureSize, controls: Boolean,
-    onTap: () -> Unit, onChange: (Int) -> Unit,
+    pinch: PicturePinch, onTap: () -> Unit, onChange: (Int) -> Unit,
 ) {
     val multiview = container.multiview
     // Alone or behind the small window, the full-screen picture is this one view, so closing it is seamless.
     if (mv.layout == MvLayout.SINGLE || mv.layout == MvLayout.PIP) {
         val i = if (mv.layout == MvLayout.PIP) mv.screenAt(0) else 0
-        Video(if (i > 0 || state.channel != null) multiview.player(i) else null, size)
+        Video(if (i > 0 || state.channel != null) multiview.player(i) else null, size, pinch = pinch)
         if (mv.layout == MvLayout.SINGLE) return
     }
     val channels = listOf(state.channel) + mv.extras

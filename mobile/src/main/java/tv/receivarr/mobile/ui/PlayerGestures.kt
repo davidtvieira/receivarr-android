@@ -129,11 +129,12 @@ internal fun rememberLevels(): Levels {
 }
 
 /**
- * The player's finger gestures: pinch out to fill the screen and in to fit; hold a side for a
+ * The player's finger gestures: pinch out to fill the screen and in to fit ([onPinch] with every move,
+ * [onPinched] when the fingers lift, both with how far they spread since the start); hold a side for a
  * moment, then drag, for brightness (left) or volume (right). A plain swipe does nothing.
  */
 internal fun Modifier.playerGestures(
-    levels: Levels, onHold: () -> Unit, onZoom: (fill: Boolean) -> Unit,
+    levels: Levels, onHold: () -> Unit, onPinch: (zoom: Float) -> Unit, onPinched: (zoom: Float) -> Unit,
 ): Modifier = pointerInput(Unit) {
     awaitEachGesture {
         val down = awaitFirstDown()
@@ -155,12 +156,16 @@ internal fun Modifier.playerGestures(
             }
             at = event.changes.first().uptimeMillis
             // Something on top (a list, a button) took the finger.
-            if (event.changes.any { it.isConsumed }) return@awaitEachGesture
+            if (event.changes.any { it.isConsumed }) {
+                if (pinching) onPinched(1f)
+                return@awaitEachGesture
+            }
             if (event.changes.count { it.pressed } > 1) {
                 pinching = true
                 mayHold = false
                 zoom *= event.calculateZoom()
                 event.changes.forEach { it.consume() }
+                onPinch(zoom)
             } else if (!pinching) {
                 val change = event.changes.first()
                 val moved = (change.position - down.position).getDistance()
@@ -178,9 +183,7 @@ internal fun Modifier.playerGestures(
             }
             if (event.changes.none { it.pressed }) break
         }
-        if (pinching) {
-            if (zoom > 1.15f) onZoom(true) else if (zoom < 0.87f) onZoom(false)
-        }
+        if (pinching) onPinched(zoom)
     }
 }
 

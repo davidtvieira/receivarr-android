@@ -24,7 +24,7 @@ When something works differently from the TV, there must be a reason that comes 
 | `ui/MainScreen.kt` | Bottom menu, swiping between pages, the More sheet |
 | `ui/HomeScreen.kt`, `ExploreScreen.kt`, `SearchScreen.kt`, `GuideScreen.kt` | The four main pages |
 | `ui/RecordingsScreen.kt`, `AccountScreen.kt`, `SettingsScreen.kt` | The pages under More |
-| `ui/PlayerScreen.kt` | The player. With `PlayerControls.kt`, `PlayerGestures.kt`, `PlayerPanels.kt`, `ChannelPanel.kt` |
+| `ui/PlayerScreen.kt` | The player. With `PlayerControls.kt`, `PlayerGestures.kt`, `PictureZoom.kt`, `PlayerPanels.kt`, `ChannelPanel.kt` |
 | `ui/RecordingPlayer.kt` | Plays finished recordings |
 | `ui/ProgrammeSheet.kt` | A programme's details, and recording it |
 | `ui/Prompts.kt` | PIN, recording clash, password note, update |

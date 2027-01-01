@@ -1,5 +1,6 @@
 package tv.receivarr.app.ui.player
 
+import tv.receivarr.app.core.player.isOnLive
 import tv.receivarr.app.core.player.isOnScreen
 import tv.receivarr.core.R as CoreR
 import androidx.compose.animation.AnimatedVisibility
@@ -94,6 +95,7 @@ internal fun PlayerDetails(
     ProgrammeDialog(
         airing = airing,
         watching = isOnScreen(airing, state, screens, System.currentTimeMillis()),
+        onLive = isOnLive(channel, state, screens),
         catchup = config.catchup,
         // Watching it already (live): just close; rewound: back to live; another channel: tune it.
         onWatch = {

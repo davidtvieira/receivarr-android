@@ -72,6 +72,7 @@
     <string name="home_fav_cats_link">Favourite categories</string>
     <string name="home_welcome_title">Pick a channel to start watching</string>
     <string name="watch">Watch</string>
+    <string name="watch_channel">Watch channel</string>
     <string name="more_info">More info</string>
     <string name="time_left">%1$s left</string>
     <string name="yesterday">Yesterday</string>
