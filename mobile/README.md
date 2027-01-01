@@ -38,7 +38,7 @@ In the player:
 | **Double tap a side** | Rewind on the left, forward on the right |
 | **Hold the left side and drag** | Brightness; all the way down is automatic |
 | **Hold the right side and drag** | Volume |
-| **Pinch** | Fill or fit the screen |
+| **Pinch** | Fill or fit the screen; the picture follows your fingers |
 
 ## Install
 

@@ -65,6 +65,7 @@
     <string name="home_fav_cats_link">Categorias favoritas</string>
     <string name="home_welcome_title">Escolha um canal para começar a assistir</string>
     <string name="watch">Assistir</string>
+    <string name="watch_channel">Ver canal</string>
     <string name="more_info">Mais informação</string>
     <string name="time_left">Faltam %1$s</string>
     <string name="yesterday">Ontem</string>

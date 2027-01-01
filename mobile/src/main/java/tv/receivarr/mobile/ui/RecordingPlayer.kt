@@ -3,7 +3,6 @@ package tv.receivarr.mobile.ui
 import tv.receivarr.app.core.ui.ActionButton
 import tv.receivarr.app.core.ui.RoundButton
 import androidx.compose.material.icons.filled.SkipPrevious
-import tv.receivarr.app.core.player.resizeMode
 import tv.receivarr.app.core.player.next
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -96,7 +95,7 @@ fun RecordingPlayer(container: CoreContainer, rec: RecordingToPlay, onClose: () 
                     setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v -> chrome = v == android.view.View.VISIBLE })
                 }
             },
-            update = { it.resizeMode = user.pictureSize.resizeMode },
+            update = { it.resize(user.pictureSize) },
             onRelease = { it.player = null },
             modifier = Modifier.fillMaxSize(),
         )

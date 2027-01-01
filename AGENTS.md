@@ -136,6 +136,7 @@ What the apps do today, and where to find it. Screens are in `tv` and `mobile`, 
 | **Favourites** | Channels, and categories in order of preference. A category the guide no longer has turns grey; Settings clears those when the viewer asks | `data/UserRepository.kt`, `data/Categories.kt` |
 | **Player** | LIVE is said only at the top; the button back to it shows at the bottom only when behind. Retries, audio and subtitles, picture size, stream details | `player/PlaybackManager.kt` |
 | **Rewind** | Catch-up where there is an archive, local rewind elsewhere, shown the same way | `player/LocalRewind.kt`, `player/PlaybackManager.kt` |
+| **Watch channel** | On a programme that is not live: opens its channel, unless it is already on | `player/OnScreen.kt` (`isOnLive`) |
 | **Watch from the start, or from a time** | Replays a past or current programme | `player/PlaybackManager.kt` (`replay`) |
 | **Multiview** | Picture-in-picture, side by side, stacked, grid | `player/Multiview.kt` |
 | **Recordings** | Now, scheduled, from a time, every episode, with storage in use | `data/RecordingsRepository.kt` |

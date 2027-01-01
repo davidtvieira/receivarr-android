@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import tv.receivarr.app.core.player.isOnLive
 import tv.receivarr.app.core.player.isOnScreen
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.BottomSheetDefaults
@@ -35,6 +36,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.RadioButtonChecked
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
@@ -118,6 +120,7 @@ fun ProgrammeSheet(container: CoreContainer, airing: Airing, onPlay: (Channel, L
     val playing by container.playback.state.collectAsStateWithLifecycle()
     val screens by container.multiview.state.collectAsStateWithLifecycle()
     val watching = isOnScreen(airing, playing, screens, now)
+    val onLive = isOnLive(channel, playing, screens)
     // The window's own shape, which follows the player turning the phone sideways.
     val window = LocalWindowInfo.current.containerSize
     val wide = window.width > window.height
@@ -166,13 +169,14 @@ fun ProgrammeSheet(container: CoreContainer, airing: Airing, onPlay: (Channel, L
                     confirmButton = { CancelButton(stringResource(CoreR.string.close), { whole = false }, Icons.Filled.Close) },
                 )
             }
-            val watch: @Composable (Modifier) -> Unit = { m ->
-                ActionButton(stringResource(CoreR.string.watch), { onDismiss(); onPlay(channel, container.tv.data.value.channels) }, Icons.Filled.PlayArrow, m)
-            }
-            val beside = wide && state == AiringState.LIVE && !watching
+            val open = { onDismiss(); onPlay(channel, container.tv.data.value.channels) }
+            val watch: @Composable (Modifier) -> Unit = { ActionButton(stringResource(CoreR.string.watch), open, Icons.Filled.PlayArrow, it) }
+            // Not on now: its channel can still be opened, live.
+            val watchChannel: @Composable (Modifier) -> Unit = { SecondaryButton(stringResource(CoreR.string.watch_channel), open, Icons.Outlined.LiveTv, it) }
+            val beside = wide && ((state == AiringState.LIVE && !watching) || (state == AiringState.UPCOMING && !onLive))
             if (beside) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                watch(Modifier.weight(1f))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) { RecordActions(container, airing, true, onDismiss) }
+                if (state == AiringState.LIVE) watch(Modifier.weight(1f)) else watchChannel(Modifier.weight(1f))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) { RecordActions(container, airing, state == AiringState.LIVE, onDismiss) }
             }
             when (state) {
                 AiringState.LIVE -> if (!beside && !watching) watch(Modifier.fillMaxWidth())
@@ -193,6 +197,7 @@ fun ProgrammeSheet(container: CoreContainer, airing: Airing, onPlay: (Channel, L
                 AiringState.UPCOMING -> {}
             }
             if (!beside && (state == AiringState.LIVE || state == AiringState.UPCOMING)) RecordActions(container, airing, state == AiringState.LIVE, onDismiss)
+            if (!beside && state != AiringState.LIVE && !onLive) watchChannel(Modifier.fillMaxWidth())
         }
     }
 }

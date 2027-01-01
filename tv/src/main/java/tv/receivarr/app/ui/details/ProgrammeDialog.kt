@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,6 +86,7 @@ import tv.receivarr.app.ui.theme.px
 fun ProgrammeDialog(
     airing: Airing,
     catchup: Boolean,
+    /** Open the channel, live. */
     onWatch: () -> Unit,
     /** Watch a past programme, from this far after its start. */
     onReplay: (offsetMs: Long) -> Unit,
@@ -92,6 +94,8 @@ fun ProgrammeDialog(
     extraActions: @Composable () -> Unit = {},
     /** It is what is being watched: no Watch button. */
     watching: Boolean = false,
+    /** Its channel is already on, live: no Watch channel button. */
+    onLive: Boolean = false,
 ) {
     val now by rememberNow(15_000)
     val p = airing.programme
@@ -186,6 +190,8 @@ fun ProgrammeDialog(
                 AiringState.UPCOMING -> {}
             }
             extraActions()
+            // Not on now: its channel can still be opened.
+            if (state != AiringState.LIVE && !onLive) SecondaryButton(stringResource(CoreR.string.watch_channel), onWatch, icon = Icons.Outlined.LiveTv)
         }
     }
 }

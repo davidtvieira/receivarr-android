@@ -8,7 +8,6 @@ import tv.receivarr.app.core.player.stepInside
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.filled.Replay
 import tv.receivarr.app.core.ui.motion
-import tv.receivarr.app.core.data.PictureSize
 import tv.receivarr.app.core.player.PlaybackManager
 import tv.receivarr.mobile.BuildConfig
 import android.app.Activity
@@ -151,6 +150,7 @@ fun PlayerScreen(container: CoreContainer, onClose: () -> Unit) {
     var skipped by remember { mutableStateOf<Pair<Boolean, Int>?>(null) }
     LaunchedEffect(skipped) { if (skipped != null) { delay(600); skipped = null } }
     val haptics = LocalHapticFeedback.current
+    val pinch = remember { PicturePinch() }
     SleepTimer(container, input, channel?.id, onKeep = ::touch, onStop = ::close)
 
     Box(
@@ -168,11 +168,12 @@ fun PlayerScreen(container: CoreContainer, onClose: () -> Unit) {
             .playerGestures(
                 levels,
                 onHold = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
-                onZoom = { fill -> container.user.setPictureSize(if (fill) PictureSize.FILL else PictureSize.FIT) },
+                onPinch = { pinch.move(container.user.data.value.pictureSize, it) },
+                onPinched = { container.user.setPictureSize(pinch.end(container.user.data.value.pictureSize, it)) },
             ),
     ) {
         Screens(
-            container, mv, state, user.pictureSize, controls && !inPip && !list,
+            container, mv, state, user.pictureSize, controls && !inPip && !list, pinch,
             onTap = { controls = !controls; touch() },
             onChange = {
                 // An empty screen is filled directly; a screen with a channel asks, after the list. The sound stays put.

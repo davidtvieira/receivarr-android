@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -291,7 +292,7 @@ private fun SeekRow(
     fun share(t: Long) = ((t - start).toFloat() / span).coerceIn(0f, 1f)
     val behind = draft?.let { now - it } ?: if (live) lag else now - position
     val accent = Theme.colors.accent
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.heightIn(min = BAR_HEIGHT), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(if (archive) hhmm(start) else behindLabel(span), color = Paper, style = MaterialTheme.typography.labelMedium)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             // The slider draws no track of its own; inset by half the handle, so it ends where the handle stops.
@@ -319,6 +320,9 @@ private fun SeekRow(
     }
 }
 
+/** A slider's own height, for both bars: the panel stays as tall when going back becomes possible. */
+private val BAR_HEIGHT = 48.dp
+
 /** The same bar with nothing to go back in: how far the programme has got, and nothing to drag. */
 @Composable
 private fun ProgressRow(programme: Programme, behind: Long, past: Boolean) {
@@ -326,7 +330,7 @@ private fun ProgressRow(programme: Programme, behind: Long, past: Boolean) {
     val span = (programme.end - programme.start).coerceAtLeast(1L)
     fun share(t: Long) = ((t - programme.start).toFloat() / span).coerceIn(0f, 1f)
     val accent = Theme.colors.accent
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.heightIn(min = BAR_HEIGHT), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(hhmm(programme.start), color = Paper, style = MaterialTheme.typography.labelMedium)
         Canvas(Modifier.weight(1f).padding(horizontal = 6.dp).height(6.dp)) {
             rewindTrack(share(now - behind), share(now), accent = accent, track = Paper.copy(alpha = 0.3f), height = size.height)
