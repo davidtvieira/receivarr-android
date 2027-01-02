@@ -1,12 +1,12 @@
 package tv.receivarr.app.core
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.receivarr.core.R
 import tv.receivarr.app.core.model.DvrAccess
+import tv.receivarr.app.core.net.Http
 import tv.receivarr.app.support.AppTest
 
 /** The Recordings page's data and actions, and the warning before a recording runs out of streams. */
@@ -29,7 +29,11 @@ class RecordingsTest : AppTest() {
         assertEquals("Derby", data.recordings.single().title)
         assertEquals(10L, data.storage?.limit)
         assertEquals(DvrAccess.MANAGE, app.recordings.access.value)
-        assertNotNull(app.recordings.fileUrl(4))
+        // What the player opens: the token goes along as a header.
+        await { Http.getText(app.recordings.fileUrl(4)!!) }
+        val asked = server.asked("GET", "/rec/4/file").single()
+        assertEquals("Bearer session-token", asked.auth)
+        assertTrue(asked.query.isNullOrEmpty())
     }
 
     @Test fun `an account without recording access sees none`() {

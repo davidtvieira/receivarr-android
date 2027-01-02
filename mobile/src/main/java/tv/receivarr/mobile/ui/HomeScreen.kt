@@ -1,7 +1,6 @@
 package tv.receivarr.mobile.ui
 
 import tv.receivarr.app.core.ui.minutesLabel
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import tv.receivarr.core.R as CoreR
 import androidx.compose.foundation.combinedClickable
@@ -85,13 +84,11 @@ private fun Featured(a: Airing, now: Long, onWatch: () -> Unit, onInfo: () -> Un
         onClick = if (p.isLive(now)) onWatch else onInfo,
     )
     Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().then(tap).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Picture(a, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Logo(a.channel, Modifier.size(64.dp, 36.dp))
-            Column(Modifier.weight(1f)) {
+        // The channel's logo is on the picture (or is the picture), so the title has the whole width.
+        Picture(a, Modifier.fillMaxWidth().aspectRatio(16f / 9f), large = true)
+        Column {
             Text(p.title, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Detail("${a.channel.name} · ${clock(p.start)} – ${clock(p.end)}")
-            }
+            Detail("${a.channel.name} · ${clock(p.start)} – ${clock(p.end)}")
         }
         // The bar and both description lines keep their room, so the buttons never move.
         Row(

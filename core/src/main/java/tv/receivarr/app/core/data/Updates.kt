@@ -46,9 +46,15 @@ fun isNewerVersion(latest: String, current: String): Boolean {
     return false
 }
 
+/** The same for dev builds ("0.1.3-dev.9"): of one version, the one with more commits is newer. */
+fun isNewerDevBuild(latest: String, current: String): Boolean {
+    fun build(v: String) = v.substringAfter("-dev.", "").toIntOrNull() ?: 0
+    return isNewerVersion(latest, current) || (!isNewerVersion(current, latest) && build(latest) > build(current))
+}
+
 /**
  * New versions of this app, checked at start and every few hours: the latest release of [repo] on
- * GitHub. [install] downloads it and hands it to
+ * GitHub, or for Receivarr Dev the newest dev build. [install] downloads it and hands it to
  * the system installer, which only accepts an APK signed with the same key as this one.
  */
 class Updates(
@@ -59,13 +65,15 @@ class Updates(
     val version: String,
     /** This app's file among a release's: "[apkName]-1.2.0.apk", or the smaller one for [abi] only. */
     private val apkName: String,
-    /** "owner/name"; empty: no GitHub check. Never for debug, local or dev builds: a release would install beside them. */
-    private val repo: String = if (BuildConfig.DEBUG || listOf(".dev", ".local").any(context.packageName::endsWith)) "" else BuildConfig.UPDATE_REPO,
+    /** "owner/name"; empty: no GitHub check. Never for debug or local builds: a release would install beside them. */
+    private val repo: String = if (BuildConfig.DEBUG || context.packageName.endsWith(".local")) "" else BuildConfig.UPDATE_REPO,
     private val github: String = "https://api.github.com",
     /** The device's own processor, as in "receivarr-arm64-v8a-tv-1.2.0.apk". */
     private val abi: String = Build.SUPPORTED_ABIS.firstOrNull().orEmpty(),
     /** The most an APK may take, in bytes: today's are under 50 MB. */
     private val largest: Long = 300_000_000,
+    /** Receivarr Dev: offered dev builds only, as a release would install beside it. The published app never sees those. */
+    private val dev: Boolean = context.packageName.endsWith(".dev"),
 ) {
     private val _available = MutableStateFlow<AppUpdate?>(null)
     val available: StateFlow<AppUpdate?> = _available.asStateFlow()
@@ -133,12 +141,15 @@ class Updates(
 
     private suspend fun fromGitHub(): AppUpdate? {
         if (repo.isEmpty()) return null
-        val release = Http.getJson("$github/repos/$repo/releases/latest", client = Http.quick).obj() ?: return null
-        val tag = release.str("tag_name")?.takeIf { isNewerVersion(it, version) } ?: return null
+        val release = Http.getJson("$github/repos/$repo/releases/${if (dev) "tags/dev" else "latest"}", client = Http.quick).obj() ?: return null
+        // The dev builds share one tag: theirs is in the release's name, "Receivarr 0.1.3-dev.9".
+        val newest = if (dev) release.str("name")?.substringAfterLast(' ')?.takeIf { isNewerDevBuild(it, version) }
+        else release.str("tag_name")?.takeIf { isNewerVersion(it, version) }
+        if (newest == null) return null
         val apks = release["assets"].objects().mapNotNull { it.str("browser_download_url") }.filter { it.endsWith(".apk") }
         fun named(name: String) = apks.firstOrNull { it.substringAfterLast('/').startsWith("$name-") }
         val apk = named(apkName.replaceFirst("-", "-$abi-")) ?: named(apkName)
-        return apk?.let { AppUpdate(tag, it) }
+        return apk?.let { AppUpdate(newest, it) }
     }
 
     fun install() {
@@ -147,7 +158,9 @@ class Updates(
         downloading = true
         scope.launch {
             try {
-                val file = withContext(Dispatchers.IO) { download(update.apk) }
+                // A dev build is taken away when the next one comes, which can be after this one was offered.
+                val now = if (dev) runCatching { fromGitHub() }.getOrNull() ?: update else update
+                val file = withContext(Dispatchers.IO) { download(now.apk) }
                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
                 context.startActivity(
                     Intent(Intent.ACTION_VIEW)

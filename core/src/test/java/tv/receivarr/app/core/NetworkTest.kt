@@ -184,7 +184,10 @@ class NetworkTest {
         val api = CompanionRecordingsApi(server.url) { "tok en" }
         assertEquals(42L, api.list().single().bytes)
         assertEquals(10L, api.storage()?.limit)
-        assertEquals("${server.url}/rec/3/file?t=tok+en", api.fileUrl(3))
+        assertEquals("the token is no part of the address", "${server.url}/rec/3/file", api.fileUrl(3))
+        assertEquals("tok en", api.tokenFor(api.fileUrl(3)))
+        for (other in listOf("https://example.com/rec/3/file", "${server.url}/thumbnail", "${server.url}.example.com/rec/3/file")) assertNull(other, api.tokenFor(other))
+        assertEquals("tok", CompanionRecordingsApi("http://Home.example:80") { "tok" }.tokenFor("http://home.example/rec/3/file"))
         api.schedule("1", 10, 20, "Derby", "d", from = 15)
         assertTrue(server.asked("POST", "/rec/schedule").single().body.contains("\"from\":15"))
         server.failOnce["/rec/3"] = 409

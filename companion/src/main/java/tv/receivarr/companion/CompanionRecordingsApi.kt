@@ -12,10 +12,10 @@ import tv.receivarr.app.core.net.int
 import tv.receivarr.app.core.net.long
 import tv.receivarr.app.core.net.bool
 import tv.receivarr.app.core.net.child
-import tv.receivarr.app.core.net.urlEncoded
 import tv.receivarr.app.core.net.json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import tv.receivarr.app.core.model.Recording
 import tv.receivarr.app.core.model.RecordingStatus
 import tv.receivarr.app.core.model.RecordingStorage
@@ -87,5 +87,10 @@ class CompanionRecordingsApi(private val baseUrl: String, private val token: () 
 
     override suspend fun delete(id: Int): Unit = refusing { Http.send("$baseUrl/rec/$id", token(), delete = true) }
 
-    override fun fileUrl(id: Int) = "$baseUrl/rec/$id/file?t=${token().orEmpty().urlEncoded()}"
+    override fun fileUrl(id: Int) = "$baseUrl/rec/$id/file"
+
+    /** As OkHttp writes it: the host in small letters, without a port that goes without saying. */
+    private val files = "$baseUrl/rec/".toHttpUrlOrNull()?.toString()
+
+    override fun tokenFor(url: String): String? = if (files != null && url.startsWith(files)) token() else null
 }

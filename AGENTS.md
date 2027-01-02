@@ -146,7 +146,7 @@ What the apps do today, and where to find it. Screens are in `tv` and `mobile`, 
 | **Synced settings** | With the companion only | `data/SyncedSettings.kt`, `data/UserRepository.kt` |
 | **Programme pictures** | From the companion or Dispatcharr, else the channel logo | `thumbnail/KeptPictures.kt` |
 | **Tailscale built in** | Reach a home server from anywhere | `tailnet/Tailnet.kt`, `tailscale/go` |
-| **Updates** | Tells the viewer about a new release, downloads the APK for the device's processor, opens the installer | `data/Updates.kt` |
+| **Updates** | Tells the viewer about a new release (Receivarr Dev: about a new dev build), downloads the APK for the device's processor, opens the installer | `data/Updates.kt` |
 | **What's new** | Once after an update, and from Settings. Write its lines and `VERSION` again for each release | `data/WhatsNew.kt`, `whats_new_…` in `strings.xml` |
 | **User agent** | Who the app says it is to servers: itself, VLC, Firefox or one's own text. On this device only | `net/Agent.kt` |
 | **Crash report** | Kept on the device, copied by the viewer if they want | `data/CrashReports.kt` |
@@ -231,7 +231,7 @@ Tests run the **real app** on the JVM with Robolectric, against a fake server. T
 | Workflow | When | What it does |
 |---|---|---|
 | `.github/workflows/ci.yml` | Pull requests | To `dev`: the tests and lint. To `main`: a release build too |
-| `.github/workflows/dev.yml` | Code pushed to `dev` | Replaces the **Receivarr Dev** pre-release, numbered by commits: `0.1.1-dev.4` is the fourth commit, on the way to 0.1.1. The files have the number too: `receivarr-tv-0.1.1-dev.4.apk` |
+| `.github/workflows/dev.yml` | Code pushed to `dev` | Replaces the **Receivarr Dev** pre-release, numbered by commits: `0.1.1-dev.4` is the fourth commit, on the way to 0.1.1. The files have the number too: `receivarr-tv-0.1.1-dev.4.apk`. **Every Receivarr Dev offers it to its user**, and reads the version from the release's title |
 | `.github/workflows/release.yml` | Code pushed to `main` | Publishes the next version. It was tested in the pull request. **Every installed app offers it to its viewer** |
 
 Changes to only `.md` files or `docs/` publish nothing.
