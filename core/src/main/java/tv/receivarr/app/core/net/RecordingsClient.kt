@@ -23,6 +23,8 @@ interface RecordingsClient {
     suspend fun delete(id: Int)
     /** The original file, played directly (seeking by byte ranges). */
     fun fileUrl(id: Int): String
+    /** For [Http.authorise]: the token for this server's recording files; null for any other address. Never part of the address. */
+    fun tokenFor(url: String): String?
 }
 
 /** The server said no; [code] 401 means the session is gone (e.g. the companion restarted). */

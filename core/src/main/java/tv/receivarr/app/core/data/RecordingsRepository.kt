@@ -87,8 +87,9 @@ class RecordingsRepository(
 
     /** Works out [access]: the companion session's, or (Dispatcharr mode) asked of Dispatcharr. */
     suspend fun updateAccess() {
-        _access.value = if (session.companion != null) {
-            Http.authorise = null
+        val companion = session.companion
+        _access.value = if (companion != null) {
+            Http.authorise = companion.recordings { session.session.value?.token }.let { it::tokenFor }
             val s = session.session.value
             if (s == null || !session.config.value.recordings) DvrAccess.NONE else s.dvr
         } else {

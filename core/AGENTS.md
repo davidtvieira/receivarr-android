@@ -200,6 +200,7 @@ The bar, buttons and labels are the same. Going forward to the newest point retu
 - Dispatcharr decides what a viewer may do: `none` hides the page, `view` hides the buttons, `manage` shows everything.
 - With the companion, each person sees their own, and admins see all. Without it there is one shared list.
 - Storage in use is known only through the companion.
+- The player opens the file by its address alone. The token goes along as a header (`tokenFor`, through `Http.authorise`), never in the address, which ends up in logs.
 - `data/RecordingConflicts.kt` looks from 2 minutes before a recording starts until 3 minutes after. With no free stream it offers to stop watching, check again, cancel the recording, or let it try.
 
 ## Programme pictures

@@ -133,7 +133,7 @@ object Http {
 
     /**
      * A bearer token for requests that need one but are made by others (the video player opening
-     * a recording file in Dispatcharr mode): given the URL, the token, or null to leave it as is.
+     * a recording file): given the URL, the token, or null to leave it as is.
      */
     @Volatile var authorise: ((String) -> String?)? = null
 

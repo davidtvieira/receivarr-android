@@ -112,7 +112,7 @@ class DispatcharrRecordingsApi(private val dispatcharr: DispatcharrSession) : Re
     override fun fileUrl(id: Int) = "${dispatcharr.baseUrl}/api/channels/recordings/$id/file/"
 
     /** For [Http.authorise]: the token for this server's recording files, signing in when needed. */
-    fun tokenFor(url: String): String? {
+    override fun tokenFor(url: String): String? {
         if (!url.startsWith("${dispatcharr.baseUrl}/api/channels/recordings/")) return null
         return runCatching { runBlocking { dispatcharr.token() } }.getOrNull()
     }
