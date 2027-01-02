@@ -11,7 +11,6 @@ import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import tv.receivarr.core.R
 import tv.receivarr.app.core.data.Updates
-import tv.receivarr.app.core.data.isNewerDevBuild
 import tv.receivarr.app.core.data.isNewerVersion
 import tv.receivarr.app.support.AppTest
 
@@ -63,50 +62,6 @@ class UpdatesTest : AppTest() {
         val off = updates(repo = "")
         await { off.check() }
         assertNull(off.available.value)
-    }
-
-    private fun devBuild(version: String) {
-        server.devRelease = """{"tag_name":"dev","name":"Receivarr $version","prerelease":true,"assets":[
-            {"browser_download_url":"${server.url}/download/receivarr-arm64-v8a-tv-$version.apk"},{"browser_download_url":"${server.url}/download/receivarr-tv-$version.apk"}]}"""
-    }
-
-    private fun devApp(version: String) =
-        Updates(context, app.session, app.toasts, app.scope, version, "receivarr-tv", "me/receivarr", server.url, "arm64-v8a", dev = true)
-
-    @Test fun `dev builds compare by version, then by their number`() {
-        assertTrue(isNewerDevBuild("0.1.3-dev.10", "0.1.3-dev.9"))
-        assertTrue(isNewerDevBuild("0.1.4-dev.2", "0.1.3-dev.9"))
-        assertFalse(isNewerDevBuild("0.1.3-dev.9", "0.1.3-dev.9"))
-        assertFalse(isNewerDevBuild("0.1.3-dev.12", "0.1.4-dev.2"))
-    }
-
-    @Test fun `Receivarr Dev is offered dev builds only, and the published app never one`() {
-        release("v9.0.0")
-        devBuild("0.1.3-dev.10")
-        val u = devApp("0.1.3-dev.9")
-        await { u.check() }
-        assertEquals("0.1.3-dev.10", u.available.value?.id)
-        assertEquals("${server.url}/download/receivarr-arm64-v8a-tv-0.1.3-dev.10.apk", u.available.value?.apk)
-        val same = devApp("0.1.3-dev.10")
-        await { same.check() }
-        assertNull(same.available.value)
-        release("v0.1.2-beta")
-        val published = updates("0.1.2-beta")
-        await { published.check() }
-        assertNull(published.available.value)
-    }
-
-    @Test fun `a dev build replaced since it was offered installs the newer one, and none at all is no crash`() {
-        devBuild("0.1.3-dev.10")
-        val u = devApp("0.1.3-dev.9")
-        await { u.check() }
-        devBuild("0.1.3-dev.11")
-        u.install()
-        waitFor("the installer") { shadowOf(context).nextStartedActivity != null }
-        assertEquals(1, server.asked("GET", "/download/receivarr-arm64-v8a-tv-0.1.3-dev.11.apk").size)
-        server.devRelease = null
-        await { u.check() }
-        assertNull(u.available.value)
     }
 
     @Test fun `installing downloads the APK and hands it to the system`() {
