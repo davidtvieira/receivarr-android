@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import tv.receivarr.app.core.thumbnail.thumbnailRequest
@@ -81,9 +82,10 @@ fun LazyListScope.airingRow(
     }
 }
 
-/** The programme's picture; without one, the channel's logo on a card of its colour. */
+/** The programme's picture, with the channel's logo in its corner; without one, the logo on a card of its colour. [large]: the card at the top of Home. */
 @Composable
-fun Picture(a: Airing, modifier: Modifier) {
+fun Picture(a: Airing, modifier: Modifier, large: Boolean = false) {
+    val logo = if (large) DpSize(96.dp, 52.dp) else DpSize(48.dp, 26.dp)
     Box(modifier.clip(MaterialTheme.shapes.medium).background(channelGradient(a.channel)), contentAlignment = Alignment.Center) {
         val image = a.programme.picture
         if (image != null) {
@@ -94,9 +96,12 @@ fun Picture(a: Airing, modifier: Modifier) {
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Ink.copy(alpha = 0.6f)))),
             )
             a.channel.icon?.let {
-                AsyncImage(it, a.channel.name, Modifier.align(Alignment.BottomEnd).padding(8.dp).size(48.dp, 26.dp), contentScale = ContentScale.Fit)
+                AsyncImage(
+                    it, a.channel.name, Modifier.align(Alignment.BottomEnd).padding(if (large) 14.dp else 8.dp).size(logo),
+                    alignment = if (large) Alignment.BottomEnd else Alignment.Center, contentScale = ContentScale.Fit,
+                )
             }
-        } else Logo(a.channel, Modifier.size(96.dp, 56.dp), overVideo = true)
+        } else Logo(a.channel, if (large) Modifier.size(160.dp, 90.dp) else Modifier.size(96.dp, 56.dp), overVideo = true)
     }
 }
 

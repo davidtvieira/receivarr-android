@@ -49,7 +49,7 @@ They show the same as on the TV. See [Pages in the TV's file](../tv/AGENTS.md#pa
 
 | Page | On the phone |
 |---|---|
-| Home | Hero and rows, with no live preview: it would use data and a stream |
+| Home | Hero and rows, with no live preview: it would use data and a stream. The hero's logo is on its picture, not beside the title |
 | Search | The keyboard opens when the page comes to rest, not while swiping past it. A star beside the field keeps only favourites |
 | Guide | Dragged in both directions. One menu filters it: all channels, favourites, or a group. The star on a row adds or removes the favourite |
 | Programme details | A sheet from the bottom, the same one inside and outside the player |
