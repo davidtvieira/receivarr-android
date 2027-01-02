@@ -35,6 +35,8 @@ class FakeServer : AutoCloseable {
     var sessionDvr = "manage"
     /** GitHub's answer for the latest release. */
     var release = "{}"
+    /** Receivarr Dev's release; null: none just now. */
+    var devRelease: String? = null
     /** Makes the next request to a path starting with the key answer with this status. */
     val failOnce = mutableMapOf<String, Int>()
     /** Requests to paths starting with this get no answer until it is null again. */
@@ -131,6 +133,7 @@ class FakeServer : AutoCloseable {
         r.path == "/rec/series" -> ok(if (r.method == "GET") "[]" else """{"ok":true}""")
         r.path.startsWith("/rec/") -> ok("""{"ok":true}""")
         r.path.endsWith("/releases/latest") -> ok(release)
+        r.path.endsWith("/releases/tags/dev") -> devRelease?.let(::ok) ?: reply(404, "")
         r.path.startsWith("/download/") -> ok("APK")
         else -> reply(404, "")
     }

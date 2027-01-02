@@ -1,5 +1,6 @@
 # Every push of code to dev (tested in its pull request, see ci.yml): build Receivarr Dev for TV and phone, and put them in the "dev" pre-release, in place of
-# the last ones. They install beside the published app, whose update check never sees a pre-release.
+# the last ones. They install beside the published app, whose update check never sees a pre-release; Receivarr Dev's own sees only this one
+# (core Updates.kt), and reads the version from its title.
 # Signed with the release key (the secrets of release.yml), so each one installs over the last.
 name: Dev
 on:
@@ -52,4 +53,4 @@ jobs:
         run: |
           gh release delete dev --yes --cleanup-tag || true # none yet, the first time
           gh release create dev receivarr-*.apk SHA256SUMS --target "$GITHUB_SHA" --prerelease \
-            --title "Receivarr $VERSION" --notes "Built from dev at ${GITHUB_SHA::7}, for testing: it can break. It installs beside the published app and does not update itself."
+            --title "Receivarr $VERSION" --notes "Built from dev at ${GITHUB_SHA::7}, for testing: it can break. It installs beside the published app, and tells you when there is a newer one."
